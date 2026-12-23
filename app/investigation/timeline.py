@@ -1,13 +1,23 @@
-"""PERSON 2 PLACEHOLDER: Incident timeline reconstruction."""
-
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 
 def build_timeline(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Order retrieved evidence into a chronological incident timeline.
-
-    TODO (Person 2): Sort and summarize evidence items with timestamps and evidence_ids.
-    """
-    raise NotImplementedError("Person 2 TODO: build_timeline() is not implemented yet.")
+    events = []
+    for item in evidence:
+        if item.get("retrieved") is not True or not item.get("timestamp"):
+            continue
+        try:
+            timestamp = datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+        except (ValueError, AttributeError, TypeError):
+            continue
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        events.append((timestamp, {
+            "timestamp": item["timestamp"],
+            "event": item["observation"],
+            "evidence_ids": [item["evidence_id"]],
+        }))
+    return [event for _, event in sorted(events, key=lambda entry: entry[0])]
