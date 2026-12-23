@@ -1,0 +1,9 @@
+[
+  {
+    "incident_id": "INC-2026-000",
+    "timestamp": "2026-11-15T14:20:00Z",
+    "failure_domain": "SCHEMA",
+    "summary": "Upstream serializer dropped region field causing 100% transform failure",
+    "resolution_note": "Restored customer_region field in upstream contract"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "change_id": "CHG-1042",
+    "timestamp": "2026-12-23T09:45:00Z",
+    "service": "order-ingestion",
+    "author": "data-eng-ci",
+    "summary": "Updated upstream order payload serializer v2.4",
+    "files_changed": [
+      "ingest/order_serializer.py"
+    ]
+  },
+  {
+    "change_id": "CHG-1043",
+    "timestamp": "2026-12-23T09:50:00Z",
+    "service": "tax-enrichment-client",
+    "author": "platform-ops",
+    "summary": "Adjusted HTTP timeout threshold from 10s to 5s",
+    "files_changed": [
+      "clients/tax_api.py"
+    ]
+  }
+]

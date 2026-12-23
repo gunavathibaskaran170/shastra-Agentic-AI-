@@ -1,0 +1,42 @@
+{
+  "incident_id": "INC-INT-001",
+  "timestamp": "2026-12-23T09:43:22Z",
+  "source": "monitoring",
+  "pipeline": "revenue_pipeline",
+  "stage": "transform",
+  "signal_type": "anomaly",
+  "observations": [
+    {
+      "metric": "rows_processed",
+      "observed_value": 0,
+      "expected_value": 100.0
+    },
+    {
+      "metric": "error_rate",
+      "observed_value": 1.0,
+      "expected_value": 0.0
+    },
+    {
+      "metric": "calculate_revenue.rows_processed",
+      "observed_value": 0,
+      "expected_value": 100.0
+    },
+    {
+      "metric": "calculate_revenue.error_rate",
+      "observed_value": 1.0,
+      "expected_value": 0.0
+    },
+    {
+      "metric": "store.rows_processed",
+      "observed_value": 0,
+      "expected_value": 100.0
+    }
+  ],
+  "severity_hint": "CRITICAL",
+  "related_sources": [
+    "logs",
+    "metrics",
+    "changes",
+    "dependencies"
+  ]
+}

@@ -1,0 +1,25 @@
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "INFO", "message": "Transformed 100 orders"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "INFO", "message": "Calculated revenue for 100 orders (total=71490.92)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "INFO", "message": "Stored 100 processed orders into orders.db"}
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "INFO", "message": "Transformed 100 orders"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "INFO", "message": "Calculated revenue for 100 orders (total=79058.04)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "INFO", "message": "Stored 100 processed orders into orders.db"}
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "INFO", "message": "Transformed 100 orders"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "INFO", "message": "Calculated revenue for 100 orders (total=74156.77)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "INFO", "message": "Stored 100 processed orders into orders.db"}
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "INFO", "message": "Transformed 100 orders"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "INFO", "message": "Calculated revenue for 100 orders (total=84678.71)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "INFO", "message": "Stored 100 processed orders into orders.db"}
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "INFO", "message": "Transformed 100 orders"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "INFO", "message": "Calculated revenue for 100 orders (total=78159.69)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "INFO", "message": "Stored 100 processed orders into orders.db"}

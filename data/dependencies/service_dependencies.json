@@ -1,0 +1,22 @@
+{
+  "pipeline": "revenue_pipeline",
+  "services": {
+    "order-ingestion": [
+      "orders-upstream-feed"
+    ],
+    "order-validator": [
+      "order-ingestion"
+    ],
+    "order-transformer": [
+      "order-validator",
+      "tax-enrichment-client"
+    ],
+    "revenue-calculator": [
+      "order-transformer"
+    ],
+    "sqlite-order-writer": [
+      "revenue-calculator",
+      "orders.db"
+    ]
+  }
+}

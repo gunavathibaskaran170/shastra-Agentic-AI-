@@ -1,0 +1,5 @@
+{"event_id": "LOG0001", "timestamp": "2026-12-23T09:43:22Z", "service": "order-ingestion", "level": "INFO", "message": "Ingested 100 orders for revenue_pipeline"}
+{"event_id": "LOG0002", "timestamp": "2026-12-23T09:43:22Z", "service": "order-validator", "level": "INFO", "message": "Validated 100 orders successfully"}
+{"event_id": "LOG0003", "timestamp": "2026-12-23T09:43:22Z", "service": "order-transformer", "level": "ERROR", "message": "Transform stage errors (100): Order ORD-00001: Column customer_region not found"}
+{"event_id": "LOG0004", "timestamp": "2026-12-23T09:43:22Z", "service": "revenue-calculator", "level": "WARN", "message": "Calculated revenue for 0 orders (total=0.00)"}
+{"event_id": "LOG0005", "timestamp": "2026-12-23T09:43:22Z", "service": "sqlite-order-writer", "level": "WARN", "message": "Stored 0 processed orders into orders.db"}

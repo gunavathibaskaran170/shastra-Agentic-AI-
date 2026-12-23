@@ -1,0 +1,5 @@
+{"timestamp": "2026-12-23T09:43:22Z", "pipeline": "revenue_pipeline", "stage": "ingest", "rows_processed": 100, "error_rate": 0.0, "duration_seconds": 0.1213}
+{"timestamp": "2026-12-23T09:43:22Z", "pipeline": "revenue_pipeline", "stage": "validate", "rows_processed": 100, "error_rate": 0.0, "duration_seconds": 0.1501}
+{"timestamp": "2026-12-23T09:43:22Z", "pipeline": "revenue_pipeline", "stage": "transform", "rows_processed": 0, "error_rate": 1.0, "duration_seconds": 0.25}
+{"timestamp": "2026-12-23T09:43:22Z", "pipeline": "revenue_pipeline", "stage": "calculate_revenue", "rows_processed": 0, "error_rate": 1.0, "duration_seconds": 0.18}
+{"timestamp": "2026-12-23T09:43:22Z", "pipeline": "revenue_pipeline", "stage": "store", "rows_processed": 0, "error_rate": 1.0, "duration_seconds": 0.2041}
