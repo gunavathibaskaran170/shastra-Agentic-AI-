@@ -1,38 +1,56 @@
 {
-  "incident_id": "INC-INT-001",
-  "timestamp": "2026-12-23T09:43:22Z",
+  "schema_version": "1.0",
+  "incident_id": "INC-2026-894122",
+  "timestamp": "2026-12-23T10:32:56Z",
+  "status": "OPEN",
   "source": "monitoring",
   "pipeline": "revenue_pipeline",
-  "stage": "transform",
+  "stage": "ingest",
+  "pipeline_stage": "INGESTION",
   "signal_type": "anomaly",
+  "anomaly_type": "THROUGHPUT_DROP",
+  "severity_hint": "HIGH",
+  "description": "Stage 'ingest' processed 5 rows, below baseline 100.0 (threshold=75.0).",
+  "affected_metric": "rows_processed",
+  "observed_value": 5,
+  "baseline_value": 100.0,
+  "threshold": 75.0,
+  "fault_type": "UNKNOWN",
   "observations": [
     {
       "metric": "rows_processed",
-      "observed_value": 0,
+      "observed_value": 5,
       "expected_value": 100.0
     },
     {
-      "metric": "error_rate",
-      "observed_value": 1.0,
-      "expected_value": 0.0
+      "metric": "validate.rows_processed",
+      "observed_value": 5,
+      "expected_value": 100.0
+    },
+    {
+      "metric": "transform.rows_processed",
+      "observed_value": 5,
+      "expected_value": 100.0
     },
     {
       "metric": "calculate_revenue.rows_processed",
-      "observed_value": 0,
+      "observed_value": 5,
       "expected_value": 100.0
-    },
-    {
-      "metric": "calculate_revenue.error_rate",
-      "observed_value": 1.0,
-      "expected_value": 0.0
     },
     {
       "metric": "store.rows_processed",
-      "observed_value": 0,
+      "observed_value": 5,
       "expected_value": 100.0
     }
   ],
-  "severity_hint": "CRITICAL",
+  "evidence": {
+    "logs": "data/logs/events.jsonl",
+    "metrics": "data/metrics/metrics.jsonl"
+  },
+  "data_sources": [
+    "data/logs/events.jsonl",
+    "data/metrics/metrics.jsonl"
+  ],
   "related_sources": [
     "logs",
     "metrics",

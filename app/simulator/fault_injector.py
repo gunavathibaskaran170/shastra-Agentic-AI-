@@ -1,26 +1,18 @@
-"""Fault injection utilities for the simulated order and revenue pipeline.
+"""Fault injection utilities for the simulated order and revenue pipeline (Person 1).
 
-Supports normal mode and five realistic fault scenarios:
-1. missing_column: Schema mismatch (drops a required column before transform).
-2. db_connection_failure: Simulates a database connection failure during storage.
-3. api_timeout: Simulates an external enrichment API timeout.
-4. slow_processing: Simulates severe processing latency without full failure.
-5. invalid_input: Injects malformed/unexpected order records into input data.
+Supports normal mode and five realistic fault scenarios (accepting both
+snake_case and UPPER_CASE names):
+1. missing_column / MISSING_COLUMN
+2. db_connection_failure / DATABASE_CONNECTION_FAILURE
+3. api_timeout / API_TIMEOUT
+4. slow_processing / SLOW_PROCESSING
+5. invalid_input / UNEXPECTED_INPUT
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal
-
-FaultType = Literal[
-    "none",
-    "missing_column",
-    "db_connection_failure",
-    "api_timeout",
-    "slow_processing",
-    "invalid_input",
-]
+from typing import Any
 
 SUPPORTED_FAULTS: tuple[str, ...] = (
     "missing_column",
@@ -29,6 +21,27 @@ SUPPORTED_FAULTS: tuple[str, ...] = (
     "slow_processing",
     "invalid_input",
 )
+
+FAULT_ALIASES: dict[str, str] = {
+    "normal": "none",
+    "none": "none",
+    "missing_column": "missing_column",
+    "db_connection_failure": "db_connection_failure",
+    "database_connection_failure": "db_connection_failure",
+    "api_timeout": "api_timeout",
+    "slow_processing": "slow_processing",
+    "invalid_input": "invalid_input",
+    "unexpected_input": "invalid_input",
+}
+
+CANONICAL_FAULT_NAMES: dict[str, str] = {
+    "none": "NORMAL",
+    "missing_column": "MISSING_COLUMN",
+    "db_connection_failure": "DATABASE_CONNECTION_FAILURE",
+    "api_timeout": "API_TIMEOUT",
+    "slow_processing": "SLOW_PROCESSING",
+    "invalid_input": "UNEXPECTED_INPUT",
+}
 
 
 class SimulatedFaultError(RuntimeError):
@@ -45,11 +58,11 @@ class FaultConfig:
     """Configuration controlling which fault (if any) is active for a run."""
 
     fault_type: str = "none"
-    severity_factor: float = 1.0
+    slow_delay_seconds: float = 4.8
 
     def is_active(self) -> bool:
         """Return True if a fault scenario is enabled."""
-        return self.fault_type != "none"
+        return validate_fault_type(self.fault_type) != "none"
 
 
 def list_supported_faults() -> tuple[str, ...]:
@@ -58,19 +71,27 @@ def list_supported_faults() -> tuple[str, ...]:
 
 
 def validate_fault_type(fault_type: str | None) -> str:
-    """Normalize and validate a fault type string."""
-    normalized = (fault_type or "none").strip().lower()
-    if normalized != "none" and normalized not in SUPPORTED_FAULTS:
+    """Normalize and validate a fault type string (supports both snake_case and UPPER_CASE)."""
+    key = (fault_type or "none").strip().lower()
+    if key not in FAULT_ALIASES:
         supported = ", ".join(SUPPORTED_FAULTS)
         raise ValueError(f"Unsupported fault type '{fault_type}'. Choose 'none' or one of: {supported}")
-    return normalized
+    return FAULT_ALIASES[key]
+
+
+def canonical_fault_name(fault_type: str | None) -> str:
+    """Return the UPPER_CASE Person 1 fault enum name."""
+    normalized = validate_fault_type(fault_type)
+    return CANONICAL_FAULT_NAMES[normalized]
 
 
 class FaultInjector:
     """Applies controlled fault symptoms to pipeline stages."""
 
-    def __init__(self, fault_type: str | None = "none") -> None:
+    def __init__(self, fault_type: str | None = "none", slow_delay_seconds: float = 4.8) -> None:
         self.fault_type = validate_fault_type(fault_type)
+        self.canonical_name = canonical_fault_name(self.fault_type)
+        self.slow_delay_seconds = float(slow_delay_seconds)
 
     @property
     def is_fault_mode(self) -> bool:
@@ -78,7 +99,7 @@ class FaultInjector:
         return self.fault_type != "none"
 
     def mutate_orders(self, orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Apply data-level faults (missing column or invalid input) to order records."""
+        """Apply data-level faults (missing column or unexpected input) to order records."""
         if self.fault_type == "missing_column":
             mutated: list[dict[str, Any]] = []
             for order in orders:
@@ -123,6 +144,6 @@ class FaultInjector:
             )
 
         if self.fault_type == "slow_processing" and stage in ("transform", "calculate_revenue"):
-            return 4.8
+            return self.slow_delay_seconds
 
         return 0.0
