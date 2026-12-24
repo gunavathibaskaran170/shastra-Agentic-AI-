@@ -44,3 +44,6 @@ htmlcov/
 .idea/
 *.swp
 *.swo
+data/logs/*.jsonl
+data/metrics/*.jsonl
+*.db-journal
