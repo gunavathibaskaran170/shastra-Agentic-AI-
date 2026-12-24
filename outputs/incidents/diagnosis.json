@@ -1,15 +1,16 @@
 {
-  "incident_id": "INC-2026-1356DA",
+  "incident_id": "INC-2026-26F44E",
   "investigation_mode": "DETERMINISTIC_EVIDENCE_FALLBACK",
   "classification": {
     "failure_domain": "INFRASTRUCTURE",
-    "severity": "HIGH",
+    "severity": "CRITICAL",
     "is_incident": true
   },
   "hypotheses": [
     {
       "hypothesis_id": "H001",
       "description": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
+      "claim": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
       "supporting_evidence": [
         "EV001",
         "EV002",
@@ -20,13 +21,25 @@
         "EV007",
         "EV008"
       ],
+      "supporting_evidence_ids": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008"
+      ],
       "contradicting_evidence": [],
+      "contradicting_evidence_ids": [],
       "status": "SUPPORTED",
       "failure_domain": "INFRASTRUCTURE"
     },
     {
       "hypothesis_id": "H003",
       "description": "External service timeout or database connectivity failure halted stage processing.",
+      "claim": "External service timeout or database connectivity failure halted stage processing.",
       "supporting_evidence": [
         "EV001",
         "EV002",
@@ -39,12 +52,61 @@
         "EV009",
         "EV010"
       ],
+      "supporting_evidence_ids": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008",
+        "EV009",
+        "EV010"
+      ],
       "contradicting_evidence": [],
+      "contradicting_evidence_ids": [],
       "status": "SUPPORTED",
-      "failure_domain": "API"
+      "failure_domain": "SQL"
+    },
+    {
+      "hypothesis_id": "H004",
+      "description": "Malformed payload or schema mismatch caused record validation/transformation failures.",
+      "claim": "Malformed payload or schema mismatch caused record validation/transformation failures.",
+      "supporting_evidence": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008"
+      ],
+      "supporting_evidence_ids": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008"
+      ],
+      "contradicting_evidence": [],
+      "contradicting_evidence_ids": [],
+      "status": "SUPPORTED",
+      "failure_domain": "DATA_QUALITY"
     }
   ],
   "timeline": [
+    {
+      "timestamp": "2026-11-15T14:20:00Z",
+      "event": "{\"failure_domain\": \"SCHEMA\", \"incident_id\": \"INC-2026-000\", \"resolution_note\": \"Restored customer_region field in upstream contract\", \"summary\": \"Upstream serializer dropped region field causing 100% transform failure\", \"timestamp\": \"2026-11-15T14:20:00Z\"}",
+      "evidence_ids": [
+        "EV012"
+      ]
+    },
     {
       "timestamp": "2026-12-23T09:45:00Z",
       "event": "order-ingestion: Updated upstream order payload serializer v2.4",
@@ -81,38 +143,52 @@
       ]
     },
     {
-      "timestamp": "2026-12-23T11:39:45Z",
-      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0003 (+95m)",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "event": "Shipment SHP-3DAB58-0021 transitioned OUT_FOR_DELIVERY -> DELIVERED",
       "evidence_ids": [
         "EV001"
       ]
     },
     {
-      "timestamp": "2026-12-23T11:39:45Z",
-      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0005 (+95m)",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "event": "Shipment SHP-3DAB58-0022 transitioned OUT_FOR_DELIVERY -> DELIVERED",
       "evidence_ids": [
         "EV002"
       ]
     },
     {
-      "timestamp": "2026-12-23T11:39:45Z",
-      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0007 (+95m)",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "event": "Shipment SHP-3DAB58-0023 transitioned OUT_FOR_DELIVERY -> DELIVERED",
       "evidence_ids": [
         "EV003"
       ]
     },
     {
-      "timestamp": "2026-12-23T11:39:45Z",
-      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0009 (+95m)",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "event": "Shipment SHP-3DAB58-0024 transitioned OUT_FOR_DELIVERY -> DELIVERED",
       "evidence_ids": [
         "EV004"
       ]
     },
     {
-      "timestamp": "2026-12-23T11:39:45Z",
-      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0011 (+95m)",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "event": "Shipment SHP-3DAB58-0025 transitioned OUT_FOR_DELIVERY -> DELIVERED",
       "evidence_ids": [
         "EV005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T09:10:25Z",
+      "event": "Processing latency 453.9ms in INGESTION exceeded 450.0ms baseline ceiling.",
+      "evidence_ids": [
+        "EV013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T09:17:41Z",
+      "event": "{\"pipeline\": \"revenue_pipeline\", \"services\": {\"order-ingestion\": [\"orders-upstream-feed\"], \"order-transformer\": [\"order-validator\", \"tax-enrichment-client\"], \"order-validator\": [\"order-ingestion\"], \"revenue-calculator\": [\"order-transformer\"], \"sqlite-order-writer\": [\"revenue-calculator\", \"orders.db\"]}}",
+      "evidence_ids": [
+        "EV011"
       ]
     }
   ],

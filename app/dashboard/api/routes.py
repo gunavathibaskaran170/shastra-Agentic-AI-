@@ -12,7 +12,9 @@ from pydantic import BaseModel, Field
 
 import config
 from app.agent.orchestrator import InvestigationAgent
+from app.dashboard.services.command_center_service import CommandCenterService, _read_json_safe
 from app.dashboard.services.event_bus import EventBus
+from app.dashboard.services.order_stream_manager import OrderStreamManager
 from app.dashboard.services.simulation_manager import SimulationManager
 from app.detection.baseline import load_baseline
 from app.investigation.evidence_collector import collect_evidence
@@ -34,12 +36,29 @@ class LogisticsStartRequest(BaseModel):
     fault_injection: str | None = Field(default=None)
 
 
+class OrderStreamStartRequest(BaseModel):
+    """Payload to start the continuous Order & Revenue streaming pipeline."""
+
+    events_per_second: float = Field(default=1.0, ge=0.2, le=20.0)
+    fault_type: str = Field(default="none")
+    slow_delay_seconds: float = Field(default=0.65, ge=0.05, le=5.0)
+
+
+class OrderFaultRequest(BaseModel):
+    """Payload to switch the active fault on the running Order stream."""
+
+    fault_type: str = Field(default="none")
+
+
 def create_api_router(
     event_bus: EventBus,
     legacy_sim: SimulationManager,
     logistics_sim: LogisticsSimulationEngine,
+    order_manager: OrderStreamManager | None = None,
 ) -> APIRouter:
     """Create unified FastAPI router for logistics control tower & observability."""
+    resolved_order_mgr = order_manager or OrderStreamManager(event_bus=event_bus)
+    command_center = CommandCenterService(logistics_sim=logistics_sim, order_manager=resolved_order_mgr)
     router = APIRouter(prefix="/api", tags=["logistics-platform"])
 
     @router.get("/health")
@@ -67,6 +86,7 @@ def create_api_router(
             hubs = [dict(r) for r in conn.execute("SELECT * FROM hubs").fetchall()]
             routes = [dict(r) for r in conn.execute("SELECT * FROM routes").fetchall()]
 
+        is_running = sim_status["status"] == "RUNNING"
         return {
             "total_shipments": total,
             "in_transit": in_transit,
@@ -77,8 +97,9 @@ def create_api_router(
             "simulation_status": sim_status["status"],
             "scenario": sim_status["scenario"],
             "run_id": sim_status["run_id"],
-            "throughput": latest_met["throughput"] if latest_met else 0.0,
-            "error_rate": latest_met["error_rate"] if latest_met else 0.0,
+            "throughput": latest_met["throughput"] if (is_running and latest_met) else 0.0,
+            "historical_last_throughput": latest_met["throughput"] if latest_met else 0.0,
+            "error_rate": latest_met["error_rate"] if (is_running and latest_met) else 0.0,
             "hubs": hubs,
             "routes": routes,
         }
@@ -303,6 +324,70 @@ def create_api_router(
         if not config.DEFAULT_BASELINE_PATH.exists():
             return {"available": False, "baseline": None}
         return {"available": True, "baseline": load_baseline(config.DEFAULT_BASELINE_PATH)}
+
+    @router.get("/command-center/overview")
+    def command_center_overview() -> dict[str, Any]:
+        """Unified Command Center overview across Order Streaming, Logistics, Incidents, and Component Health."""
+        return command_center.get_command_center_overview()
+
+    @router.get("/orders/telemetry")
+    def order_pipeline_telemetry() -> dict[str, Any]:
+        """Live Order Streaming telemetry, revenue, rejections, and bounded history."""
+        return command_center.get_order_telemetry()
+
+    @router.post("/orders/stream/start")
+    def order_stream_start(body: OrderStreamStartRequest) -> dict[str, Any]:
+        """Start the continuous Order & Revenue streaming pipeline in background."""
+        try:
+            status = resolved_order_mgr.start(
+                events_per_second=body.events_per_second,
+                fault_type=body.fault_type,
+                slow_delay_seconds=body.slow_delay_seconds,
+            )
+            return {"started": True, "status": status}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/orders/stream/stop")
+    def order_stream_stop() -> dict[str, Any]:
+        """Gracefully stop the in-process Order streaming pipeline."""
+        return {"stopped": True, "status": resolved_order_mgr.stop()}
+
+    @router.post("/orders/stream/fault")
+    def order_stream_fault(body: OrderFaultRequest) -> dict[str, Any]:
+        """Switch the active controlled fault on the Order streaming pipeline."""
+        try:
+            return {"updated": True, "status": resolved_order_mgr.set_fault(body.fault_type)}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/command-center/incidents")
+    def command_center_incidents() -> dict[str, Any]:
+        """Unified incident list combining Logistics incidents and Order Pipeline signal.json."""
+        items = command_center.get_unified_incidents()
+        return {"count": len(items), "incidents": items}
+
+    @router.post("/command-center/incidents/{incident_id}/investigate")
+    def investigate_unified_incident(incident_id: str) -> dict[str, Any]:
+        """Run Person 2 InvestigationAgent & Person 3 reporting on either a Logistics or Order incident."""
+        with get_connection(logistics_sim.db_path) as conn:
+            inc = conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+        if inc:
+            return investigate_incident(incident_id)
+
+        signal = _read_json_safe(config.DEFAULT_SIGNAL_PATH)
+        if signal and signal.get("incident_id") == incident_id:
+            agent = InvestigationAgent()
+            diagnosis = agent.investigate(signal)
+            evidence = collect_evidence(signal)
+            report = generate_json_report(diagnosis, evidence=evidence)
+            md_path = generate_markdown_report(diagnosis, report_data=report)
+            event_bus.publish("investigation_completed", {"incident_id": incident_id, "report": report})
+            return {"diagnosis": diagnosis, "report": report, "impact": None, "markdown_path": str(md_path)}
+
+        raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
 
     @router.get("/stream")
     async def stream_events(request: Request, run_id: str | None = Query(default=None)) -> StreamingResponse:

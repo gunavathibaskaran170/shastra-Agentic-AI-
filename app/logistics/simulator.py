@@ -331,10 +331,17 @@ class LogisticsSimulationEngine:
                                 hub_id=shp["current_hub"],
                             )
 
-                    base_latency = 120.0 if active_scenario != "HUB_CONGESTION" else 980.0
-                    if active_scenario == "DEMAND_SPIKE":
+                    tick_ms = (time.perf_counter() - tick_start) * 1000.0
+                    per_shipment_db_ms = round(tick_ms / max(1, len(shipments)), 2)
+                    if active_scenario == "HUB_CONGESTION":
+                        base_latency = 980.0
+                        db_latency = round(per_shipment_db_ms + 18.0, 2)
+                    elif active_scenario == "DEMAND_SPIKE":
                         base_latency = 640.0
-                    db_latency = round((time.perf_counter() - tick_start) * 1000.0 + 18.0, 2)
+                        db_latency = round(per_shipment_db_ms + 14.0, 2)
+                    else:
+                        base_latency = 35.0
+                        db_latency = per_shipment_db_ms
                     proc_latency = round(base_latency + db_latency, 2)
                     err_rate = round(failures / max(1, len(shipments)), 4)
                     throughput = round(len(shipments) / max(0.1, proc_latency / 1000.0), 2)

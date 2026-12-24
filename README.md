@@ -97,9 +97,30 @@ python run.py --fault missing_column --orders 100 --incident-id INC-2026-001
 python scripts/validate_data.py
 ```
 
-### 5. Run Tests
+### 5. Run Continuous Real-Time Order Streaming + OpenTelemetry
 ```bash
-pytest -q
+python stream.py --rate 2
+```
+Inject a controlled fault:
+```bash
+python stream.py --rate 2 --fault slow_processing
+```
+
+### 6. Launch the Unified Incident Intelligence Command Center
+```bash
+python -m uvicorn app.dashboard.main:app --host 127.0.0.1 --port 8000
+```
+Open **http://127.0.0.1:8000** to view:
+1. Command Center Overview (Overall Health, Order + Logistics KPIs, Component Health)
+2. Real-Time Order Stream (`orders.db` + OpenTelemetry metrics)
+3. Logistics Monitoring (Network Map, Shipment Explorer, 6-step Timeline, Stages)
+4. Performance & Data Quality (7 labeled charts)
+5. Incident Management (Person 2 & Person 3 AI Investigation + Verification)
+6. Fault Injection Control Center
+
+### 7. Run Tests
+```bash
+python -m pytest -v
 ```
 
 ---
