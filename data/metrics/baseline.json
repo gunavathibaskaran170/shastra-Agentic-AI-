@@ -1,6 +1,6 @@
 {
   "pipeline": "revenue_pipeline",
-  "generated_at": "2026-12-23T11:39:43Z",
+  "generated_at": "2026-12-24T09:54:11Z",
   "excluded_fault_records": 0,
   "stages": {
     "ingest": {
@@ -23,21 +23,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.1342,
-        "std": 0.0059,
-        "median": 0.1333,
-        "mad": 0.0057,
-        "min": 0.1259,
-        "max": 0.1424,
+        "mean": 0.1218,
+        "std": 0.0002,
+        "median": 0.1217,
+        "mad": 0.0001,
+        "min": 0.1216,
+        "max": 0.122,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 134.194,
-        "std": 5.9152,
-        "median": 133.35,
-        "mad": 5.67,
-        "min": 125.94,
-        "max": 142.4,
+        "mean": 121.76,
+        "std": 0.1577,
+        "median": 121.65,
+        "mad": 0.04,
+        "min": 121.61,
+        "max": 121.99,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -50,12 +50,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 746.64,
-        "std": 32.9104,
-        "median": 749.92,
-        "mad": 30.58,
-        "min": 702.24,
-        "max": 794.03,
+        "mean": 821.278,
+        "std": 1.0703,
+        "median": 822.03,
+        "mad": 0.27,
+        "min": 819.71,
+        "max": 822.3,
         "count": 5
       },
       "failed_orders": {
@@ -88,21 +88,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.1503,
+        "mean": 0.1501,
         "std": 0.0,
-        "median": 0.1503,
+        "median": 0.1501,
         "mad": 0.0,
-        "min": 0.1502,
-        "max": 0.1503,
+        "min": 0.1501,
+        "max": 0.1501,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 150.256,
-        "std": 0.0162,
-        "median": 150.26,
-        "mad": 0.01,
-        "min": 150.23,
-        "max": 150.28,
+        "mean": 150.098,
+        "std": 0.0098,
+        "median": 150.09,
+        "mad": 0.0,
+        "min": 150.09,
+        "max": 150.11,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -115,12 +115,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 665.534,
-        "std": 0.0714,
-        "median": 665.52,
-        "mad": 0.06,
-        "min": 665.43,
-        "max": 665.64,
+        "mean": 666.236,
+        "std": 0.0403,
+        "median": 666.25,
+        "mad": 0.04,
+        "min": 666.18,
+        "max": 666.29,
         "count": 5
       },
       "failed_orders": {
@@ -153,21 +153,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.2504,
-        "std": 0.0003,
-        "median": 0.2502,
+        "mean": 0.2501,
+        "std": 0.0,
+        "median": 0.2501,
         "mad": 0.0,
-        "min": 0.2502,
-        "max": 0.2509,
+        "min": 0.2501,
+        "max": 0.2501,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 250.364,
-        "std": 0.2638,
-        "median": 250.25,
-        "mad": 0.04,
-        "min": 250.21,
-        "max": 250.89,
+        "mean": 250.078,
+        "std": 0.0172,
+        "median": 250.07,
+        "mad": 0.01,
+        "min": 250.06,
+        "max": 250.11,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -180,12 +180,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 399.42,
-        "std": 0.4213,
-        "median": 399.61,
-        "mad": 0.05,
-        "min": 398.58,
-        "max": 399.67,
+        "mean": 399.876,
+        "std": 0.0301,
+        "median": 399.89,
+        "mad": 0.01,
+        "min": 399.82,
+        "max": 399.9,
         "count": 5
       },
       "failed_orders": {
@@ -218,21 +218,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.1808,
-        "std": 0.0002,
-        "median": 0.1807,
-        "mad": 0.0001,
-        "min": 0.1806,
-        "max": 0.1811,
+        "mean": 0.1803,
+        "std": 0.0,
+        "median": 0.1803,
+        "mad": 0.0,
+        "min": 0.1803,
+        "max": 0.1804,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 180.83,
-        "std": 0.1912,
-        "median": 180.72,
-        "mad": 0.08,
-        "min": 180.64,
-        "max": 181.1,
+        "mean": 180.326,
+        "std": 0.0326,
+        "median": 180.31,
+        "mad": 0.02,
+        "min": 180.29,
+        "max": 180.37,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -245,12 +245,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 553.0,
-        "std": 0.5781,
-        "median": 553.33,
-        "mad": 0.24,
-        "min": 552.18,
-        "max": 553.57,
+        "mean": 554.558,
+        "std": 0.0947,
+        "median": 554.6,
+        "mad": 0.06,
+        "min": 554.43,
+        "max": 554.66,
         "count": 5
       },
       "failed_orders": {
@@ -283,39 +283,39 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.2428,
-        "std": 0.0262,
-        "median": 0.2319,
-        "mad": 0.005,
-        "min": 0.2258,
-        "max": 0.2949,
+        "mean": 0.2105,
+        "std": 0.0068,
+        "median": 0.2071,
+        "mad": 0.0004,
+        "min": 0.2067,
+        "max": 0.2242,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 242.814,
-        "std": 26.2528,
-        "median": 231.95,
-        "mad": 5.09,
-        "min": 225.84,
-        "max": 294.93,
+        "mean": 210.54,
+        "std": 6.8212,
+        "median": 207.13,
+        "mad": 0.45,
+        "min": 206.68,
+        "max": 224.16,
         "count": 5
       },
       "database_write_latency_ms": {
-        "mean": 242.814,
-        "std": 26.2528,
-        "median": 231.95,
-        "mad": 5.09,
-        "min": 225.84,
-        "max": 294.93,
+        "mean": 210.54,
+        "std": 6.8212,
+        "median": 207.13,
+        "mad": 0.45,
+        "min": 206.68,
+        "max": 224.16,
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 416.048,
-        "std": 38.9638,
-        "median": 431.14,
-        "mad": 9.67,
-        "min": 339.06,
-        "max": 442.78,
+        "mean": 475.448,
+        "std": 14.6972,
+        "median": 482.8,
+        "mad": 1.04,
+        "min": 446.11,
+        "max": 483.84,
         "count": 5
       },
       "failed_orders": {

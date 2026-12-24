@@ -1,0 +1,128 @@
+{
+  "incident_id": "INC-INT-001",
+  "llm_mode": "offline_fallback",
+  "steps": [
+    {
+      "step": "signal_received"
+    },
+    {
+      "step": "hypotheses_generated",
+      "hypothesis_ids": [
+        "H001",
+        "H002",
+        "H003",
+        "H004"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "logs"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "logs",
+      "evidence_ids": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "metrics"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "metrics",
+      "evidence_ids": [
+        "EV006",
+        "EV007",
+        "EV008",
+        "EV009",
+        "EV010"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "changes"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "changes",
+      "evidence_ids": [
+        "EV011",
+        "EV012"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "dependencies"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "dependencies",
+      "evidence_ids": [
+        "EV013"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "incidents"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "incidents",
+      "evidence_ids": [
+        "EV014"
+      ]
+    },
+    {
+      "step": "hypotheses_evaluated",
+      "results": [
+        {
+          "hypothesis_id": "H001",
+          "status": "SUPPORTED",
+          "supporting_evidence_ids": [
+            "EV003"
+          ],
+          "contradicting_evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H002",
+          "status": "WEAKENED",
+          "supporting_evidence_ids": [],
+          "contradicting_evidence_ids": [
+            "EV002",
+            "EV007"
+          ]
+        },
+        {
+          "hypothesis_id": "H003",
+          "status": "INCONCLUSIVE",
+          "supporting_evidence_ids": [],
+          "contradicting_evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H004",
+          "status": "INCONCLUSIVE",
+          "supporting_evidence_ids": [],
+          "contradicting_evidence_ids": []
+        }
+      ]
+    },
+    {
+      "step": "llm_ranking",
+      "llm_mode": "offline_fallback"
+    },
+    {
+      "step": "final_diagnosis",
+      "status": "PROVISIONAL",
+      "evidence_ids": [
+        "EV003"
+      ],
+      "missing_fact_count": 1
+    }
+  ]
+}
