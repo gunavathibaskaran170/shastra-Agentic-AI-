@@ -178,3 +178,32 @@ canvas { width: 100%; display: block; }
 @media (max-width: 1024px) {
   .pipeline-track, .two-col { grid-template-columns: 1fr; }
 }
+
+/* Command Center Extensions */
+.health-banner {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-radius: 12px; margin-bottom: 16px;
+  border: 1px solid var(--border); background: var(--bg-secondary);
+}
+.health-banner.healthy { border-left: 5px solid var(--success); }
+.health-banner.warning { border-left: 5px solid var(--highlight); }
+.health-banner.incident { border-left: 5px solid var(--accent); }
+.health-banner.stopped { border-left: 5px solid var(--text-muted); }
+.health-title { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; }
+.health-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+.health-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.kpi-hint { display: block; font-size: 0.68rem; color: var(--text-muted); margin-top: 3px; }
+.health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.health-item {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+}
+.health-item-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.8rem; margin-bottom: 4px; }
+.health-item-detail { font-size: 0.74rem; color: var(--text-muted); }
+.charts-grid-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.chart-stat { font-size: 0.76rem; color: var(--info); }
+.fault-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag.HEALTHY, .tag.RUNNING, .tag.VERIFIED, .tag.INVESTIGATED { color: var(--success); border-color: rgba(34, 197, 94, 0.4); }
+.tag.WARNING, .tag.PENDING { color: var(--highlight); border-color: rgba(255, 181, 27, 0.4); }
+.tag.ERROR, .tag.CRITICAL, .tag.HIGH { color: var(--accent); border-color: rgba(245, 47, 120, 0.4); }

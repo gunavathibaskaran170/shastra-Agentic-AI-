@@ -44,6 +44,14 @@ DEFAULT_DIAGNOSIS_PATH: Final[Path] = INCIDENTS_OUTPUT_DIR / "diagnosis.json"
 PIPELINE_NAME: Final[str] = os.getenv("PIPELINE_NAME", "revenue_pipeline")
 DEFAULT_ORDER_COUNT: Final[int] = int(os.getenv("SIMULATION_ORDER_COUNT", "100"))
 ANOMALY_Z_THRESHOLD: Final[float] = float(os.getenv("ANOMALY_Z_THRESHOLD", "2.5"))
+DEFAULT_STREAM_RATE: Final[float] = float(os.getenv("STREAM_EVENTS_PER_SECOND", "1.0"))
+
+# OpenTelemetry / Grafana Cloud configuration
+OTEL_SERVICE_NAME: Final[str] = os.getenv("OTEL_SERVICE_NAME", "incident-intelligence-pipeline")
+OTEL_EXPORTER_OTLP_ENDPOINT: Final[str] = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+GRAFANA_OTLP_INSTANCE_ID: Final[str] = os.getenv("GRAFANA_OTLP_INSTANCE_ID", "")
+GRAFANA_OTLP_API_TOKEN: Final[str] = os.getenv("GRAFANA_OTLP_API_TOKEN", "")
+OTEL_METRIC_EXPORT_INTERVAL_MS: Final[int] = int(os.getenv("OTEL_METRIC_EXPORT_INTERVAL_MS", "5000"))
 
 # Optional LLM settings (Person 2)
 LLM_PROVIDER: Final[str] = os.getenv("LLM_PROVIDER", "none")

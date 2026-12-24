@@ -1,102 +1,317 @@
 [
   {
     "evidence_id": "EV001",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "logs",
-    "source_record_id": "EVT-F75042-00027",
-    "timestamp": "2026-12-23T11:39:45Z",
-    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0003 (+95m)",
+    "source_record_id": "EVT-3DAB58-00146",
+    "timestamp": "2026-12-23T17:46:35Z",
+    "observation": "Shipment SHP-3DAB58-0021 transitioned OUT_FOR_DELIVERY -> DELIVERED",
     "relevance": "Direct operational log/event symptom",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "event_id": "EVT-3DAB58-00146",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "pipeline_name": "logistics_network",
+      "processing_stage": "STORAGE",
+      "event_type": "SHIPMENT_DELIVERED",
+      "log_level": "INFO",
+      "description": "Shipment SHP-3DAB58-0021 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "service": "logistics-storage",
+      "level": "INFO",
+      "message": "Shipment SHP-3DAB58-0021 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "run_id": "RUN-553DAB58",
+      "shipment_id": "SHP-3DAB58-0021",
+      "hub_id": "HUB-DEL"
+    }
   },
   {
     "evidence_id": "EV002",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "logs",
-    "source_record_id": "EVT-F75042-00029",
-    "timestamp": "2026-12-23T11:39:45Z",
-    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0005 (+95m)",
+    "source_record_id": "EVT-3DAB58-00147",
+    "timestamp": "2026-12-23T17:46:35Z",
+    "observation": "Shipment SHP-3DAB58-0022 transitioned OUT_FOR_DELIVERY -> DELIVERED",
     "relevance": "Direct operational log/event symptom",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "event_id": "EVT-3DAB58-00147",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "pipeline_name": "logistics_network",
+      "processing_stage": "STORAGE",
+      "event_type": "SHIPMENT_DELIVERED",
+      "log_level": "INFO",
+      "description": "Shipment SHP-3DAB58-0022 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "service": "logistics-storage",
+      "level": "INFO",
+      "message": "Shipment SHP-3DAB58-0022 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "run_id": "RUN-553DAB58",
+      "shipment_id": "SHP-3DAB58-0022",
+      "hub_id": "HUB-BLR-DLV"
+    }
   },
   {
     "evidence_id": "EV003",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "logs",
-    "source_record_id": "EVT-F75042-00031",
-    "timestamp": "2026-12-23T11:39:45Z",
-    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0007 (+95m)",
+    "source_record_id": "EVT-3DAB58-00148",
+    "timestamp": "2026-12-23T17:46:35Z",
+    "observation": "Shipment SHP-3DAB58-0023 transitioned OUT_FOR_DELIVERY -> DELIVERED",
     "relevance": "Direct operational log/event symptom",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "event_id": "EVT-3DAB58-00148",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "pipeline_name": "logistics_network",
+      "processing_stage": "STORAGE",
+      "event_type": "SHIPMENT_DELIVERED",
+      "log_level": "INFO",
+      "description": "Shipment SHP-3DAB58-0023 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "service": "logistics-storage",
+      "level": "INFO",
+      "message": "Shipment SHP-3DAB58-0023 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "run_id": "RUN-553DAB58",
+      "shipment_id": "SHP-3DAB58-0023",
+      "hub_id": "HUB-DEL"
+    }
   },
   {
     "evidence_id": "EV004",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "logs",
-    "source_record_id": "EVT-F75042-00033",
-    "timestamp": "2026-12-23T11:39:45Z",
-    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0009 (+95m)",
+    "source_record_id": "EVT-3DAB58-00149",
+    "timestamp": "2026-12-23T17:46:35Z",
+    "observation": "Shipment SHP-3DAB58-0024 transitioned OUT_FOR_DELIVERY -> DELIVERED",
     "relevance": "Direct operational log/event symptom",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "event_id": "EVT-3DAB58-00149",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "pipeline_name": "logistics_network",
+      "processing_stage": "STORAGE",
+      "event_type": "SHIPMENT_DELIVERED",
+      "log_level": "INFO",
+      "description": "Shipment SHP-3DAB58-0024 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "service": "logistics-storage",
+      "level": "INFO",
+      "message": "Shipment SHP-3DAB58-0024 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "run_id": "RUN-553DAB58",
+      "shipment_id": "SHP-3DAB58-0024",
+      "hub_id": "HUB-DEL"
+    }
   },
   {
     "evidence_id": "EV005",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "logs",
-    "source_record_id": "EVT-F75042-00035",
-    "timestamp": "2026-12-23T11:39:45Z",
-    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0011 (+95m)",
+    "source_record_id": "EVT-3DAB58-00150",
+    "timestamp": "2026-12-23T17:46:35Z",
+    "observation": "Shipment SHP-3DAB58-0025 transitioned OUT_FOR_DELIVERY -> DELIVERED",
     "relevance": "Direct operational log/event symptom",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "event_id": "EVT-3DAB58-00150",
+      "timestamp": "2026-12-23T17:46:35Z",
+      "pipeline_name": "logistics_network",
+      "processing_stage": "STORAGE",
+      "event_type": "SHIPMENT_DELIVERED",
+      "log_level": "INFO",
+      "description": "Shipment SHP-3DAB58-0025 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "service": "logistics-storage",
+      "level": "INFO",
+      "message": "Shipment SHP-3DAB58-0025 transitioned OUT_FOR_DELIVERY -> DELIVERED",
+      "run_id": "RUN-553DAB58",
+      "shipment_id": "SHP-3DAB58-0025",
+      "hub_id": "HUB-DEL"
+    }
   },
   {
     "evidence_id": "EV006",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "metrics",
     "source_record_id": "MET-transform",
     "timestamp": "2026-12-23T11:39:44Z",
     "observation": "Stage transform: latency=250.06ms, error_rate=1.0, delayed=0",
     "relevance": "Quantitative stage performance deviation",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "pipeline": "revenue_pipeline",
+      "stage": "transform",
+      "rows_processed": 0,
+      "error_rate": 1.0,
+      "duration_seconds": 0.2501,
+      "total_orders_received": 100,
+      "total_orders_processed": 0,
+      "failed_orders": 100,
+      "processing_latency_ms": 250.06,
+      "average_processing_time": 250.06,
+      "database_write_latency_ms": 0.0,
+      "successful_requests": 0,
+      "failed_requests": 100,
+      "pipeline_throughput": 0.0,
+      "fault_type": "missing_column"
+    }
   },
   {
     "evidence_id": "EV007",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "metrics",
     "source_record_id": "MET-calculate_revenue",
     "timestamp": "2026-12-23T11:39:44Z",
     "observation": "Stage calculate_revenue: latency=180.01ms, error_rate=1.0, delayed=0",
     "relevance": "Quantitative stage performance deviation",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "pipeline": "revenue_pipeline",
+      "stage": "calculate_revenue",
+      "rows_processed": 0,
+      "error_rate": 1.0,
+      "duration_seconds": 0.18,
+      "total_orders_received": 0,
+      "total_orders_processed": 0,
+      "failed_orders": 100,
+      "processing_latency_ms": 180.01,
+      "average_processing_time": 180.01,
+      "database_write_latency_ms": 0.0,
+      "successful_requests": 0,
+      "failed_requests": 100,
+      "pipeline_throughput": 0.0,
+      "fault_type": "missing_column"
+    }
   },
   {
     "evidence_id": "EV008",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "metrics",
     "source_record_id": "MET-store",
     "timestamp": "2026-12-23T11:39:44Z",
     "observation": "Stage store: latency=206.14ms, error_rate=1.0, delayed=0",
     "relevance": "Quantitative stage performance deviation",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "pipeline": "revenue_pipeline",
+      "stage": "store",
+      "rows_processed": 0,
+      "error_rate": 1.0,
+      "duration_seconds": 0.2061,
+      "total_orders_received": 0,
+      "total_orders_processed": 0,
+      "failed_orders": 100,
+      "processing_latency_ms": 206.14,
+      "average_processing_time": 206.14,
+      "database_write_latency_ms": 206.14,
+      "successful_requests": 0,
+      "failed_requests": 100,
+      "pipeline_throughput": 0.0,
+      "fault_type": "missing_column"
+    }
   },
   {
     "evidence_id": "EV009",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "changes",
     "source_record_id": "CHG-1042",
     "timestamp": "2026-12-23T09:45:00Z",
     "observation": "order-ingestion: Updated upstream order payload serializer v2.4",
     "relevance": "Recent deployment or configuration change",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "change_id": "CHG-1042",
+      "timestamp": "2026-12-23T09:45:00Z",
+      "service": "order-ingestion",
+      "author": "data-eng-ci",
+      "summary": "Updated upstream order payload serializer v2.4",
+      "files_changed": [
+        "ingest/order_serializer.py"
+      ]
+    }
   },
   {
     "evidence_id": "EV010",
-    "incident_id": "INC-2026-1356DA",
+    "incident_id": "INC-2026-26F44E",
     "source_type": "changes",
     "source_record_id": "CHG-1043",
     "timestamp": "2026-12-23T09:50:00Z",
     "observation": "tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s",
     "relevance": "Recent deployment or configuration change",
-    "retrieved": true
+    "retrieved": true,
+    "record": {
+      "change_id": "CHG-1043",
+      "timestamp": "2026-12-23T09:50:00Z",
+      "service": "tax-enrichment-client",
+      "author": "platform-ops",
+      "summary": "Adjusted HTTP timeout threshold from 10s to 5s",
+      "files_changed": [
+        "clients/tax_api.py"
+      ]
+    }
+  },
+  {
+    "evidence_id": "EV011",
+    "incident_id": "INC-2026-26F44E",
+    "source_type": "dependencies",
+    "source_record_id": "dependencies:00ec21ec4f761799",
+    "timestamp": "2026-12-24T09:17:41Z",
+    "observation": "{\"pipeline\": \"revenue_pipeline\", \"services\": {\"order-ingestion\": [\"orders-upstream-feed\"], \"order-transformer\": [\"order-validator\", \"tax-enrichment-client\"], \"order-validator\": [\"order-ingestion\"], \"revenue-calculator\": [\"order-transformer\"], \"sqlite-order-writer\": [\"revenue-calculator\", \"orders.db\"]}}",
+    "relevance": "Context for investigation",
+    "retrieved": true,
+    "record": {
+      "pipeline": "revenue_pipeline",
+      "services": {
+        "order-ingestion": [
+          "orders-upstream-feed"
+        ],
+        "order-validator": [
+          "order-ingestion"
+        ],
+        "order-transformer": [
+          "order-validator",
+          "tax-enrichment-client"
+        ],
+        "revenue-calculator": [
+          "order-transformer"
+        ],
+        "sqlite-order-writer": [
+          "revenue-calculator",
+          "orders.db"
+        ]
+      }
+    }
+  },
+  {
+    "evidence_id": "EV012",
+    "incident_id": "INC-2026-26F44E",
+    "source_type": "incidents",
+    "source_record_id": "INC-2026-000",
+    "timestamp": "2026-11-15T14:20:00Z",
+    "observation": "{\"failure_domain\": \"SCHEMA\", \"incident_id\": \"INC-2026-000\", \"resolution_note\": \"Restored customer_region field in upstream contract\", \"summary\": \"Upstream serializer dropped region field causing 100% transform failure\", \"timestamp\": \"2026-11-15T14:20:00Z\"}",
+    "relevance": "Context for investigation",
+    "retrieved": true,
+    "record": {
+      "incident_id": "INC-2026-000",
+      "timestamp": "2026-11-15T14:20:00Z",
+      "failure_domain": "SCHEMA",
+      "summary": "Upstream serializer dropped region field causing 100% transform failure",
+      "resolution_note": "Restored customer_region field in upstream contract"
+    }
+  },
+  {
+    "evidence_id": "EV013",
+    "incident_id": "INC-2026-26F44E",
+    "source_type": "incidents",
+    "source_record_id": "INC-2026-CCDAEF",
+    "timestamp": "2026-12-24T09:10:25Z",
+    "observation": "Processing latency 453.9ms in INGESTION exceeded 450.0ms baseline ceiling.",
+    "relevance": "Context for investigation",
+    "retrieved": true,
+    "record": {
+      "incident_id": "INC-2026-CCDAEF",
+      "timestamp": "2026-12-24T09:10:25Z",
+      "anomaly_type": "PROCESSING_LATENCY_SPIKE",
+      "severity": "MEDIUM",
+      "description": "Processing latency 453.9ms in INGESTION exceeded 450.0ms baseline ceiling."
+    }
   }
 ]
