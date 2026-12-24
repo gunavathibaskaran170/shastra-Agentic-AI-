@@ -1,4 +1,4 @@
-"""PERSON 2 PLACEHOLDER: Incident timeline reconstruction."""
+"""PERSON 2 MODULE: Incident timeline reconstruction."""
 
 from __future__ import annotations
 
@@ -6,8 +6,13 @@ from typing import Any
 
 
 def build_timeline(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Order retrieved evidence into a chronological incident timeline.
-
-    TODO (Person 2): Sort and summarize evidence items with timestamps and evidence_ids.
-    """
-    raise NotImplementedError("Person 2 TODO: build_timeline() is not implemented yet.")
+    """Order retrieved evidence into a chronological incident timeline."""
+    ordered = sorted(evidence, key=lambda item: str(item.get("timestamp", "")))
+    return [
+        {
+            "timestamp": item["timestamp"],
+            "event": item["observation"],
+            "evidence_ids": [item["evidence_id"]],
+        }
+        for item in ordered
+    ]

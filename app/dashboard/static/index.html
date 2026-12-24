@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FedEx Pipeline Observability | Real-Time Incident Intelligence</title>
+  <title>Logistics Control Tower | Real-Time Incident Intelligence</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">FX</div>
+      <div class="brand-mark">LC</div>
       <div>
-        <h1>FedEx Pipeline Observability</h1>
-        <p class="subtitle">Level 1 Real-Time Telemetry &amp; Anomaly Detection</p>
+        <h1>Logistics Incident Intelligence Platform</h1>
+        <p class="subtitle">Synthetic Network Control Tower &bull; Observe, Detect, Investigate, Project</p>
       </div>
     </div>
     <div class="topbar-right">
+      <div class="meta-pill">
+        <span class="meta-label">RUN</span>
+        <span id="active-run-id" class="mono">—</span>
+      </div>
       <div class="meta-pill">
         <span class="meta-label">LAST EVENT</span>
         <span id="last-event-ts" class="mono">—</span>
@@ -28,190 +32,202 @@
   </header>
 
   <main class="container">
-    <!-- Section F: Fault Injection & Simulation Control Bar -->
+    <!-- H. Simulation Lab Controls -->
     <section class="panel control-bar">
       <div class="control-group">
-        <label for="fault-select">Execution Mode / Fault Scenario</label>
-        <select id="fault-select">
-          <option value="none">Normal Mode (Production DB)</option>
-          <option value="missing_column">Fault: Missing Column (Sandbox DB)</option>
-          <option value="db_connection_failure">Fault: Database Connection Failure (Sandbox DB)</option>
-          <option value="api_timeout">Fault: External API Timeout (Sandbox DB)</option>
-          <option value="slow_processing">Fault: Slow Processing (Sandbox DB)</option>
-          <option value="invalid_input">Fault: Unexpected Input (Sandbox DB)</option>
+        <label for="scenario-select">Scenario / Fault Injection</label>
+        <select id="scenario-select">
+          <option value="NORMAL_OPERATIONS">NORMAL_OPERATIONS</option>
+          <option value="HUB_CONGESTION">HUB_CONGESTION (Bengaluru Sorting)</option>
+          <option value="VEHICLE_BREAKDOWN">VEHICLE_BREAKDOWN (VEH-101)</option>
+          <option value="API_OUTAGE">API_OUTAGE (Customs/Routing 504)</option>
+          <option value="DEMAND_SPIKE">DEMAND_SPIKE (+50% Volume)</option>
+          <option value="INVALID_SHIPMENT_DATA">INVALID_SHIPMENT_DATA</option>
+          <option value="ROUTE_DELAY">ROUTE_DELAY (Weather Corridor)</option>
         </select>
       </div>
       <div class="control-group compact">
-        <label for="order-count-input">Orders</label>
-        <input id="order-count-input" type="number" min="1" max="1000" value="100" />
+        <label for="shipment-count-input">Shipments</label>
+        <input id="shipment-count-input" type="number" min="5" max="200" value="25" />
+      </div>
+      <div class="control-group compact">
+        <label for="speed-select">Speed</label>
+        <select id="speed-select">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="2">2.0x</option>
+          <option value="5">5.0x</option>
+        </select>
       </div>
       <div class="control-actions">
-        <button id="btn-start" class="btn btn-primary">Start Simulation</button>
+        <button id="btn-start" class="btn btn-primary">Start</button>
+        <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
+        <button id="btn-resume" class="btn btn-secondary" disabled>Resume</button>
         <button id="btn-stop" class="btn btn-danger" disabled>Stop</button>
       </div>
-      <div id="control-feedback" class="control-feedback">
-        Fault runs execute against an isolated sandbox DB (`orders_fault_sandbox.db`) to protect normal records.
-      </div>
+      <div id="control-feedback" class="control-feedback">Ready.</div>
     </section>
 
-    <!-- Section A: Overview KPIs -->
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Orders Received</span>
-        <span id="kpi-received" class="kpi-value">0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Orders Processed</span>
-        <span id="kpi-processed" class="kpi-value">0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Failed Orders</span>
-        <span id="kpi-failed" class="kpi-value accent">0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Total Revenue</span>
-        <span id="kpi-revenue" class="kpi-value highlight">$0.00</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Processing Latency</span>
-        <span id="kpi-latency" class="kpi-value">0 ms</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Throughput</span>
-        <span id="kpi-throughput" class="kpi-value">0 /s</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Pipeline Status</span>
-        <span id="kpi-status" class="kpi-value status-pill">IDLE</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Incidents Detected</span>
-        <span id="kpi-incidents" class="kpi-value accent">0</span>
-      </div>
-    </section>
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Operations &amp; Live Map</button>
+      <button class="tab" data-tab="shipments">Shipment Explorer</button>
+      <button class="tab" data-tab="observability">Pipeline &amp; Observability</button>
+      <button class="tab" data-tab="incidents">Incidents, AI Investigation &amp; Impact</button>
+    </nav>
 
-    <!-- Section B: 5-Stage Pipeline Visualization -->
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Pipeline Stage Execution</h2>
-        <span id="active-fault-badge" class="tag">MODE: NORMAL</span>
+    <!-- TAB 1: Operations Overview & Live Map -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card"><span class="kpi-label">Total Shipments</span><span id="kpi-total" class="kpi-value">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">In Transit</span><span id="kpi-transit" class="kpi-value">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">Delivered</span><span id="kpi-delivered" class="kpi-value success">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">Delayed</span><span id="kpi-delayed" class="kpi-value highlight">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">At-Risk</span><span id="kpi-risk" class="kpi-value accent">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">Active Incidents</span><span id="kpi-incidents" class="kpi-value accent">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">Sim Status</span><span id="kpi-sim-status" class="kpi-value">IDLE</span></div>
+        <div class="kpi-card"><span class="kpi-label">Throughput</span><span id="kpi-throughput" class="kpi-value">0 /s</span></div>
+        <div class="kpi-card"><span class="kpi-label">Error Rate</span><span id="kpi-error-rate" class="kpi-value">0.0%</span></div>
       </div>
-      <div class="pipeline-track" id="pipeline-stages">
-        <!-- Populated by JS -->
-      </div>
-    </section>
 
-    <!-- Section G & H: Anomaly Detection & Incident Handover -->
-    <div class="two-col">
-      <section class="panel">
+      <div class="panel">
         <div class="panel-header">
-          <h2>Anomaly Detection Engine</h2>
-          <span id="anomaly-severity-badge" class="tag">NORMAL</span>
+          <h2>Simulated Logistics Network Topology</h2>
+          <span class="tag">SIMULATED POSITIONS &bull; NOT REAL FEDEX GPS</span>
         </div>
-        <div id="anomaly-body" class="kv-grid">
-          <div class="empty-state">Run a simulation to evaluate metrics against learned baselines.</div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Incident Signal (Person 2 Handover)</h2>
-          <span id="incident-status-badge" class="tag">NO ACTIVE SIGNAL</span>
-        </div>
-        <div class="handover-notice">
-          AI root-cause investigation belongs to <strong>Person 2</strong> and is not yet implemented.
-        </div>
-        <div id="incident-body" class="kv-grid">
-          <div class="empty-state">No incident signal in <code>outputs/incidents/signal.json</code>.</div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Section E: Real-time Metrics Charts vs Baseline -->
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Metrics Monitoring vs. Baseline</h2>
-        <div class="legend">
-          <span class="legend-item"><i class="swatch actual"></i>Observed</span>
-          <span class="legend-item"><i class="swatch baseline"></i>Baseline Mean</span>
-        </div>
-      </div>
-      <div class="charts-grid">
-        <div class="chart-card">
-          <h3>Processing Latency (ms)</h3>
-          <canvas id="chart-latency" height="140"></canvas>
-        </div>
-        <div class="chart-card">
-          <h3>Database Write Latency (ms)</h3>
-          <canvas id="chart-db-latency" height="140"></canvas>
-        </div>
-        <div class="chart-card">
-          <h3>Pipeline Throughput (rows/s)</h3>
-          <canvas id="chart-throughput" height="140"></canvas>
-        </div>
-        <div class="chart-card">
-          <h3>Error Rate (0.0 – 1.0)</h3>
-          <canvas id="chart-error-rate" height="140"></canvas>
-        </div>
-        <div class="chart-card">
-          <h3>Failed Orders</h3>
-          <canvas id="chart-failed-orders" height="140"></canvas>
-        </div>
+        <svg id="logistics-map" viewBox="0 0 900 340" class="network-map"></svg>
       </div>
     </section>
 
-    <!-- Section C & D: Live Order Stream & Terminal Logs -->
-    <div class="two-col">
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Live Order Stream</h2>
-          <div class="pagination">
-            <button id="orders-prev" class="btn-sm">Prev</button>
-            <span id="orders-page-info" class="mono">Page 1</span>
-            <button id="orders-next" class="btn-sm">Next</button>
+    <!-- TAB 2: Shipment Explorer -->
+    <section id="tab-shipments" class="tab-panel">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Shipment Explorer</h2>
+            <select id="shipment-status-filter">
+              <option value="ALL">ALL STATUSES</option>
+              <option value="CREATED">CREATED</option>
+              <option value="IN_TRANSIT">IN_TRANSIT</option>
+              <option value="SORTING">SORTING</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="DELAYED">DELAYED</option>
+              <option value="EXCEPTION">EXCEPTION</option>
+            </select>
           </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Shipment ID</th>
+                  <th>Origin &rarr; Dest</th>
+                  <th>Current Hub</th>
+                  <th>Status</th>
+                  <th>Delay</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-tbody">
+                <tr><td colspan="5" class="empty-state">No shipments yet. Start a simulation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Shipment Event Timeline</h2>
+            <span id="selected-shipment-id" class="tag">SELECT A SHIPMENT</span>
+          </div>
+          <div id="shipment-timeline" class="timeline-list">
+            <div class="empty-state">Click any shipment row to inspect its lifecycle events.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Pipeline & Observability -->
+    <section id="tab-observability" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Pipeline Stages</h2>
+          <span id="obs-stage-badge" class="tag">IDLE</span>
+        </div>
+        <div class="pipeline-track" id="pipeline-stages"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2>Live Metrics</h2></div>
+        <div class="charts-grid">
+          <div class="chart-card"><h3>Throughput (shipments/s)</h3><canvas id="chart-throughput" height="130"></canvas></div>
+          <div class="chart-card"><h3>Processing Latency (ms)</h3><canvas id="chart-latency" height="130"></canvas></div>
+          <div class="chart-card"><h3>Database Latency (ms)</h3><canvas id="chart-db-latency" height="130"></canvas></div>
+          <div class="chart-card"><h3>Error Rate</h3><canvas id="chart-error-rate" height="130"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Event Logs</h2>
+          <select id="log-level-filter">
+            <option value="ALL">ALL LEVELS</option>
+            <option value="INFO">INFO</option>
+            <option value="WARNING">WARNING</option>
+            <option value="ERROR">ERROR</option>
+          </select>
+        </div>
+        <div id="log-terminal" class="log-terminal"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Incidents, AI Investigation & Impact -->
+    <section id="tab-incidents" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Incident Management</h2>
+          <span class="tag">PERSISTENT SQLITE HISTORY</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Order ID</th>
-                <th>Customer</th>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Total</th>
+                <th>Incident ID</th>
+                <th>Severity</th>
                 <th>Status</th>
+                <th>Anomaly Type</th>
+                <th>Hub</th>
                 <th>Timestamp</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody id="orders-tbody">
-              <tr><td colspan="7" class="empty-state">Waiting for orders...</td></tr>
+            <tbody id="incidents-tbody">
+              <tr><td colspan="7" class="empty-state">No incidents recorded yet.</td></tr>
             </tbody>
           </table>
         </div>
-      </section>
+      </div>
 
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Live Application Logs</h2>
-          <div class="log-controls">
-            <select id="log-level-filter">
-              <option value="ALL">ALL LEVELS</option>
-              <option value="INFO">INFO</option>
-              <option value="WARNING">WARNING</option>
-              <option value="ERROR">ERROR</option>
-              <option value="CRITICAL">CRITICAL</option>
-            </select>
-            <label class="checkbox-inline">
-              <input id="log-autoscroll" type="checkbox" checked /> Auto-scroll
-            </label>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Person 2 &amp; 3: AI Investigation &amp; Verified Report</h2>
+            <span id="inv-mode-badge" class="tag">SELECT INCIDENT</span>
+          </div>
+          <div id="investigation-panel" class="stack">
+            <div class="empty-state">Click "Investigate" on any incident to run evidence collection, claim validation, and reporting.</div>
           </div>
         </div>
-        <div id="log-terminal" class="log-terminal">
-          <div class="empty-state">Connecting to log stream...</div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Operational Impact &amp; What-If Recovery</h2>
+            <span class="tag">SIMULATED ESTIMATES</span>
+          </div>
+          <div id="impact-panel" class="stack">
+            <div class="empty-state">Impact projections and recovery scenarios appear after investigating an incident.</div>
+          </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
   <script src="/static/app.js"></script>

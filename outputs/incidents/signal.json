@@ -1,55 +1,51 @@
 {
   "schema_version": "1.0",
-  "incident_id": "INC-2026-894122",
-  "timestamp": "2026-12-23T10:32:56Z",
+  "incident_id": "INC-2026-C0EBE5",
+  "run_id": "RUN-604E0EE5",
+  "anomaly_id": "ANOM-0A637371",
+  "timestamp": "2026-12-23T11:57:37Z",
   "status": "OPEN",
-  "source": "monitoring",
-  "pipeline": "revenue_pipeline",
-  "stage": "ingest",
-  "pipeline_stage": "INGESTION",
+  "source": "logistics_monitoring",
+  "pipeline": "logistics_network",
+  "stage": "validation",
+  "pipeline_stage": "VALIDATION",
   "signal_type": "anomaly",
-  "anomaly_type": "THROUGHPUT_DROP",
-  "severity_hint": "HIGH",
-  "description": "Stage 'ingest' processed 5 rows, below baseline 100.0 (threshold=75.0).",
-  "affected_metric": "rows_processed",
-  "observed_value": 5,
-  "baseline_value": 100.0,
-  "threshold": 75.0,
-  "fault_type": "UNKNOWN",
+  "anomaly_type": "PROCESSING_LATENCY_SPIKE",
+  "severity_hint": "MEDIUM",
+  "affected_hub": "HUB-BOM",
+  "description": "Processing latency 482.2ms in VALIDATION exceeded 450.0ms baseline ceiling.",
+  "affected_metric": "processing_latency_spike",
+  "observed_value": 482.18,
+  "baseline_value": 145.0,
+  "threshold": 450.0,
+  "supporting_event_ids": [
+    "EVT-4E0EE5-00050",
+    "EVT-4E0EE5-00049",
+    "EVT-4E0EE5-00048",
+    "EVT-4E0EE5-00047",
+    "EVT-4E0EE5-00046",
+    "EVT-4E0EE5-00045",
+    "EVT-4E0EE5-00044",
+    "EVT-4E0EE5-00043",
+    "EVT-4E0EE5-00042",
+    "EVT-4E0EE5-00041"
+  ],
   "observations": [
     {
-      "metric": "rows_processed",
-      "observed_value": 5,
-      "expected_value": 100.0
-    },
-    {
-      "metric": "validate.rows_processed",
-      "observed_value": 5,
-      "expected_value": 100.0
-    },
-    {
-      "metric": "transform.rows_processed",
-      "observed_value": 5,
-      "expected_value": 100.0
-    },
-    {
-      "metric": "calculate_revenue.rows_processed",
-      "observed_value": 5,
-      "expected_value": 100.0
-    },
-    {
-      "metric": "store.rows_processed",
-      "observed_value": 5,
-      "expected_value": 100.0
+      "metric": "processing_latency_spike",
+      "observed_value": 482.18,
+      "expected_value": 145.0
     }
   ],
   "evidence": {
     "logs": "data/logs/events.jsonl",
-    "metrics": "data/metrics/metrics.jsonl"
+    "metrics": "data/metrics/metrics.jsonl",
+    "database": "data/raw/logistics.db"
   },
   "data_sources": [
     "data/logs/events.jsonl",
-    "data/metrics/metrics.jsonl"
+    "data/metrics/metrics.jsonl",
+    "data/raw/logistics.db"
   ],
   "related_sources": [
     "logs",

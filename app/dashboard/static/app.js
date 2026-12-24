@@ -1,361 +1,351 @@
 "use strict";
 
 const state = {
-  orders: [],
-  ordersPage: 1,
-  ordersPerPage: 10,
+  hubs: [],
+  routes: [],
+  shipments: [],
+  metrics: [],
   logs: [],
-  metricsHistory: [],
-  baseline: null,
+  incidents: [],
   eventSource: null,
-  reconnectAttempts: 0,
 };
-
-const STAGE_ORDER = ["ingest", "validate", "transform", "calculate_revenue", "store"];
 
 const els = {
   sseBadge: document.getElementById("sse-badge"),
   sseText: document.getElementById("sse-status-text"),
+  activeRunId: document.getElementById("active-run-id"),
   lastEventTs: document.getElementById("last-event-ts"),
-  faultSelect: document.getElementById("fault-select"),
-  orderCountInput: document.getElementById("order-count-input"),
+  scenarioSelect: document.getElementById("scenario-select"),
+  shipmentCount: document.getElementById("shipment-count-input"),
+  speedSelect: document.getElementById("speed-select"),
   btnStart: document.getElementById("btn-start"),
+  btnPause: document.getElementById("btn-pause"),
+  btnResume: document.getElementById("btn-resume"),
   btnStop: document.getElementById("btn-stop"),
   feedback: document.getElementById("control-feedback"),
-  activeFaultBadge: document.getElementById("active-fault-badge"),
-  stagesContainer: document.getElementById("pipeline-stages"),
-  anomalyBadge: document.getElementById("anomaly-severity-badge"),
-  anomalyBody: document.getElementById("anomaly-body"),
-  incidentBadge: document.getElementById("incident-status-badge"),
-  incidentBody: document.getElementById("incident-body"),
-  ordersTbody: document.getElementById("orders-tbody"),
-  ordersPageInfo: document.getElementById("orders-page-info"),
-  ordersPrev: document.getElementById("orders-prev"),
-  ordersNext: document.getElementById("orders-next"),
-  logTerminal: document.getElementById("log-terminal"),
-  logLevelFilter: document.getElementById("log-level-filter"),
-  logAutoscroll: document.getElementById("log-autoscroll"),
 };
+
+// Tab navigation
+document.querySelectorAll(".tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    if (btn.dataset.tab === "observability") renderCharts();
+  });
+});
 
 function setConnectionState(status) {
   els.sseBadge.className = `sse-badge ${status.toLowerCase()}`;
   els.sseText.textContent = status;
 }
 
-function updateTimestamp(ts) {
-  if (ts) els.lastEventTs.textContent = ts;
-}
+function updateSimButtons(simStatus) {
+  const running = simStatus.status === "RUNNING";
+  const paused = simStatus.status === "PAUSED";
+  els.btnStart.disabled = running || paused;
+  els.btnPause.disabled = !running;
+  els.btnResume.disabled = !paused;
+  els.btnStop.disabled = !(running || paused);
+  els.activeRunId.textContent = simStatus.run_id || "—";
+  document.getElementById("kpi-sim-status").textContent = simStatus.status || "IDLE";
 
-function renderStatus(status) {
-  document.getElementById("kpi-received").textContent = status.orders_received ?? 0;
-  document.getElementById("kpi-processed").textContent = status.orders_processed ?? 0;
-  document.getElementById("kpi-failed").textContent = status.failed_orders ?? 0;
-  document.getElementById("kpi-revenue").textContent = `$${Number(status.total_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  document.getElementById("kpi-latency").textContent = `${Number(status.processing_latency_ms || 0).toFixed(1)} ms`;
-  document.getElementById("kpi-throughput").textContent = `${Number(status.pipeline_throughput || 0).toFixed(1)} /s`;
-  document.getElementById("kpi-status").textContent = status.running ? "RUNNING" : (status.last_status || "IDLE");
-  document.getElementById("kpi-incidents").textContent = status.incidents_detected ?? 0;
-
-  els.btnStart.disabled = Boolean(status.running);
-  els.btnStop.disabled = !status.running;
-  els.activeFaultBadge.textContent = `MODE: ${status.canonical_fault || "NORMAL"}`;
-  updateTimestamp(status.last_event_timestamp);
-
-  if (status.stages) {
-    renderStages(status.stages);
+  if (simStatus.stages) {
+    const order = ["INGESTION", "VALIDATION", "TRANSFORMATION", "PROCESSING", "STORAGE"];
+    document.getElementById("obs-stage-badge").textContent = simStatus.current_stage || "IDLE";
+    document.getElementById("pipeline-stages").innerHTML = order.map((k) => {
+      const s = simStatus.stages[k] || { status: "IDLE", events: 0, failures: 0, latency_ms: 0 };
+      return `
+        <div class="stage-card ${s.status}">
+          <div class="stage-top"><span>${k}</span><span class="tag ${s.status}">${s.status}</span></div>
+          <div class="stage-stats"><span>Events: ${s.events}</span><span>Fail: ${s.failures}</span><span>${Number(s.latency_ms || 0).toFixed(0)}ms</span></div>
+        </div>
+      `;
+    }).join("");
   }
 }
 
-function renderStages(stages) {
-  els.stagesContainer.innerHTML = STAGE_ORDER.map((key) => {
-    const s = stages[key] || { label: key, status: "IDLE", processed: 0, failed: 0, duration_ms: 0 };
-    return `
-      <div class="stage-card ${s.status}">
-        <div class="stage-top">
-          <span>${s.label}</span>
-          <span class="stage-status">${s.status}</span>
-        </div>
-        <div class="stage-stats">
-          <span>OK: <strong>${s.processed}</strong></span>
-          <span>Fail: <strong>${s.failed}</strong></span>
-          <span>${Number(s.duration_ms || 0).toFixed(1)} ms</span>
-        </div>
-      </div>
+function renderOverview(ov) {
+  document.getElementById("kpi-total").textContent = ov.total_shipments ?? 0;
+  document.getElementById("kpi-transit").textContent = ov.in_transit ?? 0;
+  document.getElementById("kpi-delivered").textContent = ov.delivered ?? 0;
+  document.getElementById("kpi-delayed").textContent = ov.delayed ?? 0;
+  document.getElementById("kpi-risk").textContent = ov.at_risk ?? 0;
+  document.getElementById("kpi-incidents").textContent = ov.active_incidents ?? 0;
+  document.getElementById("kpi-sim-status").textContent = ov.simulation_status || "IDLE";
+  document.getElementById("kpi-throughput").textContent = `${Number(ov.throughput || 0).toFixed(1)} /s`;
+  document.getElementById("kpi-error-rate").textContent = `${(Number(ov.error_rate || 0) * 100).toFixed(1)}%`;
+  if (ov.hubs) state.hubs = ov.hubs;
+  if (ov.routes) state.routes = ov.routes;
+  renderMap();
+}
+
+function renderMap() {
+  const svg = document.getElementById("logistics-map");
+  if (!svg || !state.hubs.length) return;
+  const coords = {
+    "HUB-BOM": [160, 140],
+    "HUB-DEL": [420, 60],
+    "HUB-HYD": [430, 175],
+    "HUB-BLR-SORT": [430, 265],
+    "HUB-BLR-DLV": [585, 265],
+    "HUB-MAA": [730, 265],
+  };
+
+  const delayedHubs = new Set(state.shipments.filter((s) => s.shipment_status === "DELAYED" || s.shipment_status === "EXCEPTION").map((s) => s.current_hub));
+  const counts = {};
+  state.shipments.forEach((s) => { counts[s.current_hub] = (counts[s.current_hub] || 0) + 1; });
+
+  let html = "";
+  state.routes.forEach((r) => {
+    const hops = JSON.parse(r.hops_json || "[]");
+    for (let i = 0; i < hops.length - 1; i++) {
+      const a = coords[hops[i]];
+      const b = coords[hops[i + 1]];
+      if (a && b) {
+        html += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3A3A48" stroke-width="3" stroke-dasharray="6,4" />`;
+      }
+    }
+  });
+
+  state.hubs.forEach((h) => {
+    const pos = coords[h.hub_id] || [100, 100];
+    const isAlert = delayedHubs.has(h.hub_id);
+    const fill = isAlert ? "#F52F78" : "#FFB51B";
+    const cnt = counts[h.hub_id] || 0;
+    html += `
+      <circle cx="${pos[0]}" cy="${pos[1]}" r="${isAlert ? 16 : 12}" fill="${fill}" fill-opacity="0.22" stroke="${fill}" stroke-width="2.5" />
+      <text x="${pos[0]}" y="${pos[1] + 4}" text-anchor="middle" fill="#F5F7FA" font-size="10" font-weight="700">${cnt}</text>
+      <text x="${pos[0]}" y="${pos[1] + 30}" text-anchor="middle" fill="#9CA3AF" font-size="11">${h.name}</text>
     `;
-  }).join("");
+  });
+  svg.innerHTML = html;
 }
 
-function renderDetection(det) {
-  if (!det) return;
-  els.anomalyBadge.textContent = det.severity || "NORMAL";
-  els.anomalyBadge.className = `tag ${det.severity || "NORMAL"}`;
-  els.anomalyBody.innerHTML = `
-    <span class="kv-key">Anomaly Status</span><span class="kv-val">${det.anomaly_detected ? "DETECTED" : "NORMAL"}</span>
-    <span class="kv-key">Anomaly Type</span><span class="kv-val">${det.anomaly_type || "NORMAL"}</span>
-    <span class="kv-key">Affected Stage</span><span class="kv-val">${(det.anomalous_stages || []).join(", ") || "None"}</span>
-    <span class="kv-key">Affected Metric</span><span class="kv-val">${det.affected_metric || "—"}</span>
-    <span class="kv-key">Observed / Baseline</span><span class="kv-val mono">${det.observed_value ?? "—"} / ${det.baseline_value ?? "—"}</span>
-    <span class="kv-key">Threshold</span><span class="kv-val mono">${det.threshold ?? "—"}</span>
-    <span class="kv-key">Explanation</span><span class="kv-val">${det.explanation || "—"}</span>
-  `;
-}
-
-function renderIncident(signal) {
-  if (!signal) {
-    els.incidentBadge.textContent = "NO ACTIVE SIGNAL";
-    els.incidentBadge.className = "tag";
-    els.incidentBody.innerHTML = `<div class="empty-state">No incident signal in <code>outputs/incidents/signal.json</code>.</div>`;
+function renderShipments() {
+  const filter = document.getElementById("shipment-status-filter").value;
+  const rows = state.shipments.filter((s) => filter === "ALL" || s.shipment_status === filter).slice(0, 60);
+  const tbody = document.getElementById("shipments-tbody");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No matching shipments.</td></tr>`;
     return;
   }
-  els.incidentBadge.textContent = signal.severity_hint || "OPEN";
-  els.incidentBadge.className = `tag ${signal.severity_hint || "HIGH"}`;
-  els.incidentBody.innerHTML = `
-    <span class="kv-key">Incident ID</span><span class="kv-val mono">${signal.incident_id}</span>
-    <span class="kv-key">Timestamp</span><span class="kv-val mono">${signal.timestamp}</span>
-    <span class="kv-key">Severity</span><span class="kv-val">${signal.severity_hint}</span>
-    <span class="kv-key">Anomaly Type</span><span class="kv-val">${signal.anomaly_type || signal.signal_type}</span>
-    <span class="kv-key">Affected Stage</span><span class="kv-val">${signal.pipeline_stage || signal.stage}</span>
-    <span class="kv-key">Description</span><span class="kv-val">${signal.description || "—"}</span>
-    <span class="kv-key">Evidence</span><span class="kv-val mono">${(signal.data_sources || []).join(", ")}</span>
-  `;
-}
-
-function renderOrders() {
-  const totalPages = Math.max(1, Math.ceil(state.orders.length / state.ordersPerPage));
-  state.ordersPage = Math.min(state.ordersPage, totalPages);
-  const start = (state.ordersPage - 1) * state.ordersPerPage;
-  const slice = state.orders.slice().reverse().slice(start, start + state.ordersPerPage);
-
-  els.ordersPageInfo.textContent = `Page ${state.ordersPage} / ${totalPages}`;
-  if (slice.length === 0) {
-    els.ordersTbody.innerHTML = `<tr><td colspan="7" class="empty-state">Waiting for orders...</td></tr>`;
-    return;
-  }
-  els.ordersTbody.innerHTML = slice.map((o) => `
-    <tr>
-      <td class="mono">${o.order_id ?? "—"}</td>
-      <td class="mono">${o.customer_id ?? "—"}</td>
-      <td class="mono">${o.product_id ?? "—"}</td>
-      <td>${o.quantity ?? "—"}</td>
-      <td class="mono">$${Number(o.total_amount || 0).toFixed(2)}</td>
-      <td>${o.order_status ?? "PROCESSED"}</td>
-      <td class="mono">${o.order_timestamp || o.created_at || "—"}</td>
+  tbody.innerHTML = rows.map((s) => `
+    <tr class="clickable" onclick="loadShipmentTimeline('${s.shipment_id}')">
+      <td class="mono">${s.shipment_id}</td>
+      <td class="mono">${s.origin_hub} &rarr; ${s.destination_hub}</td>
+      <td class="mono">${s.current_hub}</td>
+      <td><span class="tag ${s.shipment_status}">${s.shipment_status}</span></td>
+      <td class="mono">${s.delay_minutes ? `+${s.delay_minutes}m` : "0m"}</td>
     </tr>
   `).join("");
 }
 
-function renderLogs() {
-  const filter = els.logLevelFilter.value;
-  const filtered = state.logs.filter((l) => filter === "ALL" || (l.log_level || l.level) === filter).slice(-120);
-  if (filtered.length === 0) {
-    els.logTerminal.innerHTML = `<div class="empty-state">No logs matching filter (${filter}).</div>`;
+window.loadShipmentTimeline = async function (shipmentId) {
+  document.getElementById("selected-shipment-id").textContent = shipmentId;
+  const res = await fetch(`/api/shipments/${shipmentId}`).then((r) => r.json());
+  const el = document.getElementById("shipment-timeline");
+  if (!res.events || !res.events.length) {
+    el.innerHTML = `<div class="empty-state">No events found.</div>`;
     return;
   }
-  els.logTerminal.innerHTML = filtered.map((l) => {
-    const lvl = l.log_level || l.level || "INFO";
-    const msg = l.description || l.message || "";
+  el.innerHTML = res.events.map((ev) => {
+    const p = JSON.parse(ev.payload_json || "{}");
     return `
-      <div class="log-line">
-        <span class="log-ts">${l.timestamp}</span>
-        <span class="log-lvl ${lvl}">[${lvl}]</span>
-        <span>${msg}</span>
+      <div class="info-box">
+        <h4>${ev.event_type} <span class="tag ${ev.status}">${ev.status}</span></h4>
+        <div class="mono" style="color:#9CA3AF;font-size:0.72rem">${ev.timestamp} &bull; ${ev.hub_id || ""}</div>
+        <div>${p.message || ""}</div>
       </div>
     `;
   }).join("");
-  if (els.logAutoscroll.checked) {
-    els.logTerminal.scrollTop = els.logTerminal.scrollHeight;
+};
+
+function renderIncidents() {
+  const tbody = document.getElementById("incidents-tbody");
+  if (!state.incidents.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No incidents recorded yet.</td></tr>`;
+    return;
   }
+  tbody.innerHTML = state.incidents.map((inc) => `
+    <tr>
+      <td class="mono">${inc.incident_id}</td>
+      <td><span class="tag ${inc.severity}">${inc.severity}</span></td>
+      <td><span class="tag ${inc.status}">${inc.status}</span></td>
+      <td>${inc.anomaly_type}</td>
+      <td class="mono">${inc.affected_hub || "—"}</td>
+      <td class="mono">${inc.timestamp}</td>
+      <td><button class="btn-sm" onclick="investigateIncident('${inc.incident_id}')">Investigate</button></td>
+    </tr>
+  `).join("");
 }
 
-function drawChart(canvasId, values, baselineValue) {
-  const canvas = document.getElementById(canvasId);
+window.investigateIncident = async function (incidentId) {
+  document.getElementById("inv-mode-badge").textContent = "INVESTIGATING...";
+  const res = await fetch(`/api/incidents/${incidentId}/investigate`, { method: "POST" }).then((r) => r.json());
+  const d = res.diagnosis;
+  const rep = res.report;
+  const imp = res.impact;
+
+  document.getElementById("inv-mode-badge").textContent = `${d.investigation_mode} (${d.root_cause.confidence}%)`;
+  document.getElementById("investigation-panel").innerHTML = `
+    <div class="info-box">
+      <h4>Root Cause Claim (${d.classification.failure_domain})</h4>
+      <div>${d.root_cause.claim}</div>
+      <div class="mono" style="color:#9CA3AF;font-size:0.72rem;margin-top:4px">
+        Evidence: ${(d.root_cause.evidence_ids || []).join(", ") || "None"} &bull; Validated: ${d.validation?.is_valid}
+      </div>
+    </div>
+    <div class="info-box">
+      <h4>Confirmed Observations</h4>
+      ${(rep.confirmed_observations || []).map((o) => `<div><strong>[${o.evidence_id}]</strong> ${o.observation}</div>`).join("")}
+    </div>
+    <div class="info-box">
+      <h4>Candidate Hypotheses</h4>
+      ${(d.hypotheses || []).map((h) => `<div><strong>${h.hypothesis_id}</strong> [${h.status}]: ${h.description}</div>`).join("")}
+    </div>
+    <div class="info-box">
+      <h4>Recommended Actions (Human Approval Required)</h4>
+      ${(rep.recommended_actions || []).map((a) => `<div>&bull; ${a}</div>`).join("")}
+    </div>
+  `;
+
+  document.getElementById("impact-panel").innerHTML = `
+    <div class="info-box">
+      <h4>Current Simulated Impact</h4>
+      <div>Affected Shipments: <strong>${imp.affected_shipments}</strong> / ${imp.total_shipments_in_run}</div>
+      <div>Potential SLA Breaches: <strong>${imp.potential_sla_breaches}</strong> &bull; Avg Delay: <strong>${imp.average_delay_minutes} min</strong></div>
+      <div>Affected Hubs: <span class="mono">${(imp.affected_hubs || []).join(", ") || "None"}</span></div>
+    </div>
+    ${(imp.what_if_scenarios || []).map((w) => `
+      <div class="info-box">
+        <h4>What-If: ${w.scenario_name}</h4>
+        <div style="color:#9CA3AF;font-size:0.72rem;margin-bottom:4px">${w.projection_label}</div>
+        <div>Projected Affected: <strong>${w.projected_affected_shipments}</strong> (down from ${w.current_affected_shipments})</div>
+        <div>Projected Avg Delay: <strong>${w.projected_avg_delay_minutes} min</strong> (${w.estimated_delay_reduction_pct}% reduction)</div>
+      </div>
+    `).join("")}
+  `;
+  refreshAll();
+};
+
+function renderLogs() {
+  const filter = document.getElementById("log-level-filter").value;
+  const rows = state.logs.filter((l) => filter === "ALL" || (l.log_level || l.level) === filter).slice(-100);
+  const term = document.getElementById("log-terminal");
+  term.innerHTML = rows.map((l) => {
+    const lvl = l.log_level || l.level || "INFO";
+    return `<div class="log-line"><span class="log-ts">${l.timestamp}</span><span class="log-lvl ${lvl}">[${lvl}]</span><span>${l.description || l.message || ""}</span></div>`;
+  }).join("") || `<div class="empty-state">No logs yet.</div>`;
+  term.scrollTop = term.scrollHeight;
+}
+
+function drawChart(id, vals) {
+  const canvas = document.getElementById(id);
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const w = canvas.clientWidth || 260;
   const h = canvas.height;
   canvas.width = w;
   ctx.clearRect(0, 0, w, h);
-
-  const pts = values.slice(-20);
-  const maxVal = Math.max(1, ...pts, baselineValue || 0) * 1.15;
-
-  // Grid line
-  ctx.strokeStyle = "#2E2E38";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, h - 18);
-  ctx.lineTo(w, h - 18);
-  ctx.stroke();
-
-  // Baseline dashed line
-  if (baselineValue !== null && baselineValue !== undefined) {
-    const by = h - 18 - ((baselineValue / maxVal) * (h - 28));
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = "#FFB51B";
-    ctx.beginPath();
-    ctx.moveTo(0, by);
-    ctx.lineTo(w, by);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  if (pts.length === 0) return;
+  const pts = vals.slice(-24);
+  if (!pts.length) return;
+  const maxV = Math.max(1, ...pts) * 1.15;
   ctx.strokeStyle = "#F52F78";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  pts.forEach((v, idx) => {
-    const x = pts.length === 1 ? w / 2 : (idx / (pts.length - 1)) * (w - 16) + 8;
-    const y = h - 18 - ((v / maxVal) * (h - 28));
-    if (idx === 0) ctx.moveTo(x, y);
+  pts.forEach((v, i) => {
+    const x = pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * (w - 16) + 8;
+    const y = h - 14 - ((v / maxV) * (h - 24));
+    if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
 }
 
 function renderCharts() {
-  const hist = state.metricsHistory;
-  const baseStages = state.baseline?.stages || {};
-  const txBase = baseStages.transform || {};
-  const storeBase = baseStages.store || {};
-
-  drawChart("chart-latency", hist.map((m) => Number(m.processing_latency_ms || 0)), txBase.processing_latency_ms?.mean ?? null);
-  drawChart("chart-db-latency", hist.filter((m) => m.stage === "store").map((m) => Number(m.database_write_latency_ms || 0)), storeBase.database_write_latency_ms?.mean ?? null);
-  drawChart("chart-throughput", hist.map((m) => Number(m.pipeline_throughput || 0)), txBase.pipeline_throughput?.mean ?? null);
-  drawChart("chart-error-rate", hist.map((m) => Number(m.error_rate || 0)), txBase.error_rate?.mean ?? 0);
-  drawChart("chart-failed-orders", hist.map((m) => Number(m.failed_orders || 0)), txBase.failed_orders?.mean ?? 0);
+  drawChart("chart-throughput", state.metrics.map((m) => Number(m.throughput || 0)));
+  drawChart("chart-latency", state.metrics.map((m) => Number(m.processing_latency_ms || 0)));
+  drawChart("chart-db-latency", state.metrics.map((m) => Number(m.database_latency_ms || 0)));
+  drawChart("chart-error-rate", state.metrics.map((m) => Number(m.error_rate || 0)));
 }
 
-async function loadInitialData() {
-  try {
-    const [statusRes, ordersRes, logsRes, metricsRes, incRes, baseRes] = await Promise.all([
-      fetch("/api/pipeline/status").then((r) => r.json()),
-      fetch("/api/orders?limit=100").then((r) => r.json()),
-      fetch("/api/logs?limit=150").then((r) => r.json()),
-      fetch("/api/metrics?limit=100").then((r) => r.json()),
-      fetch("/api/incidents").then((r) => r.json()),
-      fetch("/api/baseline").then((r) => r.json()),
-    ]);
-    state.orders = ordersRes.orders || [];
-    state.logs = logsRes.logs || [];
-    state.metricsHistory = metricsRes.metrics || [];
-    state.baseline = baseRes.baseline || null;
-
-    renderStatus(statusRes);
-    if (statusRes.latest_detection) renderDetection(statusRes.latest_detection);
-    renderIncident(incRes.signal);
-    renderOrders();
-    renderLogs();
-    renderCharts();
-  } catch (err) {
-    els.feedback.textContent = `Initial load failed: ${err.message}`;
-  }
+async function refreshAll() {
+  const [ov, sim, shps, met, logs, inc] = await Promise.all([
+    fetch("/api/dashboard/overview").then((r) => r.json()),
+    fetch("/api/simulation/status").then((r) => r.json()),
+    fetch("/api/shipments?limit=100").then((r) => r.json()),
+    fetch("/api/metrics?limit=60").then((r) => r.json()),
+    fetch("/api/logs?limit=120").then((r) => r.json()),
+    fetch("/api/incidents?limit=30").then((r) => r.json()),
+  ]);
+  state.shipments = shps.shipments || [];
+  state.metrics = met.metrics || [];
+  state.logs = logs.logs || [];
+  state.incidents = inc.incidents || [];
+  renderOverview(ov);
+  updateSimButtons(sim);
+  renderShipments();
+  renderIncidents();
+  renderLogs();
+  renderCharts();
 }
 
 function connectSSE() {
-  if (state.eventSource) {
-    state.eventSource.close();
-  }
-  setConnectionState(state.reconnectAttempts > 0 ? "RECONNECTING" : "DISCONNECTED");
   const es = new EventSource("/api/stream");
   state.eventSource = es;
 
   es.addEventListener("connected", (e) => {
-    state.reconnectAttempts = 0;
     setConnectionState("CONNECTED");
     const parsed = JSON.parse(e.data);
-    if (parsed.data?.status) renderStatus(parsed.data.status);
+    els.lastEventTs.textContent = parsed.timestamp;
+    if (parsed.data?.status) updateSimButtons(parsed.data.status);
   });
 
-  es.addEventListener("stage_started", () => fetch("/api/pipeline/status").then((r) => r.json()).then(renderStatus));
-  es.addEventListener("stage_completed", () => fetch("/api/pipeline/status").then((r) => r.json()).then(renderStatus));
-
-  es.addEventListener("order_generated", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    if (data.order) {
-      state.orders.push(data.order);
-      if (state.orders.length > 200) state.orders = state.orders.slice(-200);
-      renderOrders();
-    }
+  ["simulation_started", "simulation_paused", "simulation_resumed", "simulation_completed"].forEach((evName) => {
+    es.addEventListener(evName, (e) => {
+      const parsed = JSON.parse(e.data);
+      els.lastEventTs.textContent = parsed.timestamp;
+      updateSimButtons(parsed.data);
+      refreshAll();
+    });
   });
 
-  es.addEventListener("order_ingested", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    if (data.orders?.length) {
-      state.orders = state.orders.concat(data.orders).slice(-200);
-      renderOrders();
-    }
+  es.addEventListener("shipment_event", (e) => {
+    const parsed = JSON.parse(e.data);
+    els.lastEventTs.textContent = parsed.timestamp;
+    refreshAll();
   });
 
-  es.addEventListener("log", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    state.logs.push(data);
-    if (state.logs.length > 400) state.logs = state.logs.slice(-400);
-    renderLogs();
-  });
-
-  es.addEventListener("metric", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    state.metricsHistory.push(data);
-    if (state.metricsHistory.length > 150) state.metricsHistory = state.metricsHistory.slice(-150);
+  es.addEventListener("metric_updated", (e) => {
+    const parsed = JSON.parse(e.data);
+    els.lastEventTs.textContent = parsed.timestamp;
+    state.metrics.push(parsed.data);
     renderCharts();
   });
 
-  es.addEventListener("anomaly_detected", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    renderDetection(data);
-  });
-
-  es.addEventListener("incident_generated", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    renderIncident(data);
-  });
-
-  es.addEventListener("simulation_completed", (e) => {
-    const { data, timestamp } = JSON.parse(e.data);
-    updateTimestamp(timestamp);
-    renderStatus(data);
-    els.feedback.textContent = `Simulation finished (${data.last_status}).`;
-  });
-
-  es.onerror = () => {
-    state.reconnectAttempts += 1;
-    setConnectionState("RECONNECTING");
-  };
+  es.addEventListener("incident_created", () => refreshAll());
+  es.onerror = () => setConnectionState("RECONNECTING");
 }
 
 els.btnStart.addEventListener("click", async () => {
-  const fault_type = els.faultSelect.value;
-  const order_count = Number(els.orderCountInput.value || 100);
-  const endpoint = fault_type === "none" ? "/api/simulation/start" : "/api/simulation/fault";
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fault_type, order_count, stage_delay: 0.25 }),
-    });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.detail || "Failed to start simulation");
-    els.feedback.textContent = `Running simulation (fault=${fault_type}, orders=${order_count})...`;
-    renderStatus(body.status);
-  } catch (err) {
-    els.feedback.textContent = err.message;
-  }
+  const scenario = els.scenarioSelect.value;
+  const shipment_count = Number(els.shipmentCount.value || 25);
+  const speed = Number(els.speedSelect.value || 1.0);
+  const res = await fetch("/api/simulation/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario, shipment_count, speed }),
+  });
+  const body = await res.json();
+  els.feedback.textContent = res.ok ? `Running ${scenario}...` : body.detail;
 });
 
-els.btnStop.addEventListener("click", async () => {
-  await fetch("/api/simulation/stop", { method: "POST" });
-  els.feedback.textContent = "Stop signal sent to simulation.";
-});
+els.btnPause.addEventListener("click", () => fetch("/api/simulation/pause", { method: "POST" }));
+els.btnResume.addEventListener("click", () => fetch("/api/simulation/resume", { method: "POST" }));
+els.btnStop.addEventListener("click", () => fetch("/api/simulation/stop", { method: "POST" }));
+document.getElementById("shipment-status-filter").addEventListener("change", renderShipments);
+document.getElementById("log-level-filter").addEventListener("change", renderLogs);
 
-els.logLevelFilter.addEventListener("change", renderLogs);
-els.ordersPrev.addEventListener("click", () => { if (state.ordersPage > 1) { state.ordersPage -= 1; renderOrders(); } });
-els.ordersNext.addEventListener("click", () => { state.ordersPage += 1; renderOrders(); });
-
-loadInitialData().then(connectSSE);
+refreshAll().then(connectSSE);

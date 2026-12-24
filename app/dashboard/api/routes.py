@@ -1,10 +1,9 @@
-"""FastAPI REST and Server-Sent Events (SSE) endpoints for the Monitoring Dashboard."""
+"""FastAPI REST and SSE endpoints for the Real-Time Logistics Incident Intelligence Platform."""
 
 from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -12,105 +11,138 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 import config
+from app.agent.orchestrator import InvestigationAgent
 from app.dashboard.services.event_bus import EventBus
 from app.dashboard.services.simulation_manager import SimulationManager
 from app.detection.baseline import load_baseline
-from app.simulator.fault_injector import validate_fault_type
+from app.investigation.evidence_collector import collect_evidence
+from app.logistics.database import LOGISTICS_DB_PATH, get_connection
+from app.logistics.impact_analyzer import analyze_incident_impact
+from app.logistics.simulator import LogisticsSimulationEngine
+from app.reporting.json_report import generate_json_report
+from app.reporting.markdown_report import generate_markdown_report
 from app.simulator.metrics_generator import read_records_jsonl, utc_now_iso
 
 
-class SimulationStartRequest(BaseModel):
-    """Payload to start a normal or fault-injected simulation."""
+class LogisticsStartRequest(BaseModel):
+    """Payload to start a continuous logistics simulation run."""
 
-    order_count: int = Field(default=100, ge=1, le=2000)
-    fault_type: str = Field(default="none")
-    stage_delay: float = Field(default=0.25, ge=0.0, le=2.0)
-
-
-class FaultRequest(BaseModel):
-    """Payload to inject a specific fault and start a simulation."""
-
-    fault_type: str
-    order_count: int = Field(default=100, ge=1, le=2000)
-    stage_delay: float = Field(default=0.25, ge=0.0, le=2.0)
+    scenario: str = Field(default="NORMAL_OPERATIONS")
+    shipment_count: int = Field(default=25, ge=1, le=500)
+    speed: float = Field(default=1.0, ge=0.25, le=10.0)
+    seed: int = Field(default=42)
+    fault_injection: str | None = Field(default=None)
 
 
-def create_api_router(event_bus: EventBus, sim_manager: SimulationManager) -> APIRouter:
-    """Create FastAPI router bound to EventBus and SimulationManager."""
-    router = APIRouter(prefix="/api", tags=["dashboard"])
+def create_api_router(
+    event_bus: EventBus,
+    legacy_sim: SimulationManager,
+    logistics_sim: LogisticsSimulationEngine,
+) -> APIRouter:
+    """Create unified FastAPI router for logistics control tower & observability."""
+    router = APIRouter(prefix="/api", tags=["logistics-platform"])
 
     @router.get("/health")
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
             "timestamp": utc_now_iso(),
-            "pipeline": config.PIPELINE_NAME,
-            "person2_status": "PLACEHOLDER_NOT_IMPLEMENTED",
+            "platform": "Real-Time Logistics Incident Intelligence Platform",
+            "database": str(LOGISTICS_DB_PATH.name),
         }
 
-    @router.get("/pipeline/status")
-    def pipeline_status() -> dict[str, Any]:
-        status = sim_manager.get_status()
-        status["latest_detection"] = sim_manager.get_latest_detection()
-        return status
+    @router.get("/dashboard/overview")
+    def dashboard_overview() -> dict[str, Any]:
+        sim_status = logistics_sim.get_status()
+        with get_connection(logistics_sim.db_path) as conn:
+            total = conn.execute("SELECT COUNT(*) FROM shipments").fetchone()[0]
+            in_transit = conn.execute(
+                "SELECT COUNT(*) FROM shipments WHERE shipment_status IN ('PICKED_UP','IN_TRANSIT','ARRIVED_AT_HUB','SORTING','OUT_FOR_DELIVERY')"
+            ).fetchone()[0]
+            delivered = conn.execute("SELECT COUNT(*) FROM shipments WHERE shipment_status = 'DELIVERED'").fetchone()[0]
+            delayed = conn.execute("SELECT COUNT(*) FROM shipments WHERE shipment_status = 'DELAYED'").fetchone()[0]
+            at_risk = conn.execute("SELECT COUNT(*) FROM shipments WHERE shipment_status IN ('DELAYED','EXCEPTION')").fetchone()[0]
+            active_inc = conn.execute("SELECT COUNT(*) FROM incidents WHERE status = 'OPEN'").fetchone()[0]
+            latest_met = conn.execute("SELECT throughput, error_rate FROM pipeline_metrics ORDER BY id DESC LIMIT 1").fetchone()
+            hubs = [dict(r) for r in conn.execute("SELECT * FROM hubs").fetchall()]
+            routes = [dict(r) for r in conn.execute("SELECT * FROM routes").fetchall()]
 
-    @router.get("/orders")
-    def get_orders(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
-        orders = sim_manager.get_recent_orders(limit=limit)
-        return {"count": len(orders), "orders": orders}
-
-    @router.get("/metrics")
-    def get_metrics(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
-        metrics_path = config.METRICS_DIR / "metrics.jsonl"
-        if not metrics_path.exists():
-            metrics_path = config.DEFAULT_METRICS_PATH
-        records = read_records_jsonl(metrics_path)
-        return {"count": len(records[-limit:]), "metrics": records[-limit:]}
-
-    @router.get("/logs")
-    def get_logs(
-        limit: int = Query(default=200, ge=1, le=1000),
-        level: str | None = Query(default=None),
-    ) -> dict[str, Any]:
-        logs_path = config.LOGS_DIR / "events.jsonl"
-        if not logs_path.exists():
-            logs_path = config.DEFAULT_LOGS_PATH
-        records = read_records_jsonl(logs_path)
-        if level:
-            target = level.strip().upper()
-            records = [r for r in records if str(r.get("log_level", r.get("level", ""))).upper() == target]
-        return {"count": len(records[-limit:]), "logs": records[-limit:]}
-
-    @router.get("/incidents")
-    def get_incidents() -> dict[str, Any]:
-        signal: dict[str, Any] | None = None
-        if config.DEFAULT_SIGNAL_PATH.exists():
-            signal = json.loads(config.DEFAULT_SIGNAL_PATH.read_text(encoding="utf-8"))
         return {
-            "has_incident": signal is not None,
-            "signal": signal,
-            "latest_detection": sim_manager.get_latest_detection(),
-            "person2_investigation": {
-                "implemented": False,
-                "owner": "Person 2",
-                "note": "AI root-cause investigation belongs to Person 2 and is not yet implemented.",
-            },
+            "total_shipments": total,
+            "in_transit": in_transit,
+            "delivered": delivered,
+            "delayed": delayed,
+            "at_risk": at_risk,
+            "active_incidents": active_inc,
+            "simulation_status": sim_status["status"],
+            "scenario": sim_status["scenario"],
+            "run_id": sim_status["run_id"],
+            "throughput": latest_met["throughput"] if latest_met else 0.0,
+            "error_rate": latest_met["error_rate"] if latest_met else 0.0,
+            "hubs": hubs,
+            "routes": routes,
         }
 
-    @router.get("/baseline")
-    def get_baseline() -> dict[str, Any]:
-        if not config.DEFAULT_BASELINE_PATH.exists():
-            return {"available": False, "baseline": None}
-        return {"available": True, "baseline": load_baseline(config.DEFAULT_BASELINE_PATH)}
+    @router.get("/shipments")
+    def list_shipments(
+        run_id: str | None = Query(default=None),
+        status: str | None = Query(default=None),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> dict[str, Any]:
+        query = "SELECT * FROM shipments WHERE 1=1"
+        params: list[Any] = []
+        if run_id:
+            query += " AND run_id = ?"
+            params.append(run_id)
+        if status and status != "ALL":
+            query += " AND shipment_status = ?"
+            params.append(status)
+        query += " ORDER BY shipment_created_at DESC LIMIT ?"
+        params.append(limit)
+        with get_connection(logistics_sim.db_path) as conn:
+            rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+        return {"count": len(rows), "shipments": rows}
+
+    @router.get("/shipments/{shipment_id}")
+    def get_shipment_detail(shipment_id: str) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            shp = conn.execute("SELECT * FROM shipments WHERE shipment_id = ?", (shipment_id,)).fetchone()
+            if not shp:
+                raise HTTPException(status_code=404, detail=f"Shipment {shipment_id} not found")
+            events = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY sequence_number ASC",
+                    (shipment_id,),
+                ).fetchall()
+            ]
+        return {"shipment": dict(shp), "events": events}
+
+    @router.get("/simulation/status")
+    def simulation_status() -> dict[str, Any]:
+        return logistics_sim.get_status()
+
+    @router.get("/simulation/runs")
+    def simulation_runs(limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM simulation_runs ORDER BY started_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            ]
+        return {"count": len(rows), "runs": rows}
 
     @router.post("/simulation/start")
-    def start_simulation(body: SimulationStartRequest) -> dict[str, Any]:
+    def simulation_start(body: LogisticsStartRequest) -> dict[str, Any]:
         try:
-            validate_fault_type(body.fault_type)
-            status = sim_manager.start_simulation(
-                order_count=body.order_count,
-                fault_type=body.fault_type,
-                stage_delay=body.stage_delay,
+            status = logistics_sim.start(
+                scenario=body.scenario,
+                shipment_count=body.shipment_count,
+                speed=body.speed,
+                seed=body.seed,
+                fault_injection=body.fault_injection,
             )
             return {"started": True, "status": status}
         except ValueError as exc:
@@ -118,45 +150,180 @@ def create_api_router(event_bus: EventBus, sim_manager: SimulationManager) -> AP
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    @router.post("/simulation/fault")
-    def inject_fault(body: FaultRequest) -> dict[str, Any]:
-        try:
-            normalized = validate_fault_type(body.fault_type)
-            status = sim_manager.start_simulation(
-                order_count=body.order_count,
-                fault_type=normalized,
-                stage_delay=body.stage_delay,
-            )
-            return {"started": True, "fault_type": normalized, "status": status}
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except RuntimeError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    @router.post("/simulation/pause")
+    def simulation_pause() -> dict[str, Any]:
+        return {"paused": True, "status": logistics_sim.pause()}
+
+    @router.post("/simulation/resume")
+    def simulation_resume() -> dict[str, Any]:
+        return {"resumed": True, "status": logistics_sim.resume()}
 
     @router.post("/simulation/stop")
-    def stop_simulation() -> dict[str, Any]:
-        status = sim_manager.stop_simulation()
-        return {"stopping": True, "status": status}
+    def simulation_stop() -> dict[str, Any]:
+        return {"stopping": True, "status": logistics_sim.stop()}
+
+    @router.get("/events")
+    def get_events(
+        run_id: str | None = Query(default=None),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            if run_id:
+                rows = [
+                    dict(r)
+                    for r in conn.execute(
+                        "SELECT * FROM shipment_events WHERE run_id = ? ORDER BY sequence_number DESC LIMIT ?",
+                        (run_id, limit),
+                    ).fetchall()
+                ]
+            else:
+                rows = [
+                    dict(r)
+                    for r in conn.execute(
+                        "SELECT * FROM shipment_events ORDER BY timestamp DESC LIMIT ?",
+                        (limit,),
+                    ).fetchall()
+                ]
+        return {"count": len(rows), "events": rows}
+
+    @router.get("/metrics")
+    def get_metrics(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM pipeline_metrics ORDER BY id DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            ]
+        rows.reverse()
+        return {"count": len(rows), "metrics": rows}
+
+    @router.get("/logs")
+    def get_logs(
+        limit: int = Query(default=150, ge=1, le=1000),
+        level: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        logs_path = config.LOGS_DIR / "events.jsonl"
+        if not logs_path.exists():
+            logs_path = config.DEFAULT_LOGS_PATH
+        records = read_records_jsonl(logs_path)
+        if level and level != "ALL":
+            target = level.strip().upper()
+            records = [r for r in records if str(r.get("log_level", r.get("level", ""))).upper() == target]
+        return {"count": len(records[-limit:]), "logs": records[-limit:]}
+
+    @router.get("/incidents")
+    def list_incidents(limit: int = Query(default=50, ge=1, le=200)) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM incidents ORDER BY timestamp DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            ]
+        return {"count": len(rows), "incidents": rows}
+
+    @router.get("/incidents/{incident_id}")
+    def get_incident_detail(incident_id: str) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            inc = conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+            if not inc:
+                raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+            evidence = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM incident_evidence WHERE incident_id = ? ORDER BY evidence_id ASC",
+                    (incident_id,),
+                ).fetchall()
+            ]
+            rep = conn.execute(
+                "SELECT * FROM investigation_reports WHERE incident_id = ? ORDER BY created_at DESC LIMIT 1",
+                (incident_id,),
+            ).fetchone()
+        impact = analyze_incident_impact(incident_id, logistics_sim.db_path)
+        return {
+            "incident": dict(inc),
+            "evidence": evidence,
+            "report": json.loads(rep["report_json"]) if rep else None,
+            "impact": impact,
+        }
+
+    @router.post("/incidents/{incident_id}/investigate")
+    def investigate_incident(incident_id: str) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            inc = conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+            if not inc:
+                raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+            inc_dict = dict(inc)
+
+        signal = {
+            "incident_id": inc_dict["incident_id"],
+            "run_id": inc_dict["run_id"],
+            "timestamp": inc_dict["timestamp"],
+            "severity_hint": inc_dict["severity"],
+            "anomaly_type": inc_dict["anomaly_type"],
+            "pipeline_stage": inc_dict["affected_component"],
+            "affected_hub": inc_dict["affected_hub"],
+            "description": inc_dict["description"],
+        }
+        agent = InvestigationAgent()
+        diagnosis = agent.investigate(signal)
+        evidence = collect_evidence(signal)
+        impact = analyze_incident_impact(incident_id, logistics_sim.db_path)
+        report = generate_json_report(diagnosis, evidence=evidence, impact=impact)
+        md_path = generate_markdown_report(diagnosis, report_data=report)
+        event_bus.publish("investigation_completed", {"incident_id": incident_id, "report": report})
+        return {"diagnosis": diagnosis, "report": report, "impact": impact, "markdown_path": str(md_path)}
+
+    @router.get("/reports/{incident_id}")
+    def get_report(incident_id: str) -> dict[str, Any]:
+        with get_connection(logistics_sim.db_path) as conn:
+            rep = conn.execute(
+                "SELECT * FROM investigation_reports WHERE incident_id = ? ORDER BY created_at DESC LIMIT 1",
+                (incident_id,),
+            ).fetchone()
+            if not rep:
+                raise HTTPException(status_code=404, detail=f"Report for {incident_id} not found. Run investigate first.")
+        return {"report": json.loads(rep["report_json"]), "markdown_path": rep["markdown_path"]}
+
+    # Backward-compatible endpoints
+    @router.get("/pipeline/status")
+    def legacy_pipeline_status() -> dict[str, Any]:
+        return legacy_sim.get_status()
+
+    @router.get("/orders")
+    def legacy_orders(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
+        orders = legacy_sim.get_recent_orders(limit=limit)
+        return {"count": len(orders), "orders": orders}
+
+    @router.get("/baseline")
+    def get_baseline() -> dict[str, Any]:
+        if not config.DEFAULT_BASELINE_PATH.exists():
+            return {"available": False, "baseline": None}
+        return {"available": True, "baseline": load_baseline(config.DEFAULT_BASELINE_PATH)}
 
     @router.get("/stream")
-    async def stream_events(request: Request) -> StreamingResponse:
+    async def stream_events(request: Request, run_id: str | None = Query(default=None)) -> StreamingResponse:
         loop = asyncio.get_running_loop()
         sub_id, queue, recent = event_bus.subscribe(loop)
 
         async def event_generator():
             try:
-                # Initial snapshot event on connect
                 init_payload = json.dumps(
                     {
                         "event_id": 0,
                         "event_type": "connected",
                         "timestamp": utc_now_iso(),
-                        "data": {"status": sim_manager.get_status()},
+                        "data": {"status": logistics_sim.get_status()},
                     }
                 )
                 yield f"event: connected\ndata: {init_payload}\n\n"
 
                 for hist_event in recent:
+                    if run_id and hist_event.data.get("run_id") not in (None, run_id):
+                        continue
                     yield hist_event.format_sse()
 
                 while True:
@@ -164,9 +331,10 @@ def create_api_router(event_bus: EventBus, sim_manager: SimulationManager) -> AP
                         break
                     try:
                         event = await asyncio.wait_for(queue.get(), timeout=15.0)
+                        if run_id and event.data.get("run_id") not in (None, run_id):
+                            continue
                         yield event.format_sse()
                     except asyncio.TimeoutError:
-                        # Keep-alive heartbeat
                         yield f": heartbeat {utc_now_iso()}\n\n"
             finally:
                 event_bus.unsubscribe(sub_id)
@@ -174,11 +342,7 @@ def create_api_router(event_bus: EventBus, sim_manager: SimulationManager) -> AP
         return StreamingResponse(
             event_generator(),
             media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",
-            },
+            headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
         )
 
     return router

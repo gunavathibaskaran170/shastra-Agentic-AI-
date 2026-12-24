@@ -1,26 +1,16 @@
-# Architecture & Data Flow
+# System Architecture — Real-Time Logistics Incident Intelligence Platform
 
 ## Overview
 
-The AI Incident Intelligence Framework separates **observation/detection** (Person 1), **investigation** (Person 2), and **verification/reporting** (Person 3) using strict file-based JSON/JSONL contracts.
-
-## Data Flow
-
-1. **Simulation (`app/simulator/pipeline.py`)**
-   - Generates >= 100 synthetic orders.
-   - Runs 5 modular stages: `ingest` -> `validate` -> `transform` -> `calculate_revenue` -> `store`.
-   - Applies optional faults via `app/simulator/fault_injector.py`.
-   - Writes processed records to SQLite (`data/raw/orders.db`) and telemetry to `data/logs/pipeline_logs.jsonl` and `data/metrics/pipeline_metrics.jsonl`.
-
-2. **Baseline & Anomaly Detection (`app/detection/`)**
-   - `baseline.py` computes per-stage `mean`, `std`, `min`, `max` from normal runs (`data/metrics/baseline.json`).
-   - `detector.py` compares current stage metrics against the baseline, filters out minor jitter, and writes `outputs/incidents/signal.json` when an anomaly is detected.
-
-3. **AI Investigation (`app/agent/`, `app/tools/`, `app/investigation/`) — Person 2**
-   - Reads `signal.json` and queries logs, metrics, changes, dependencies, and past incidents via read-only tools.
-   - Produces `outputs/incidents/evidence.json` and `outputs/incidents/diagnosis.json`.
-
-4. **Security, Verification & Reporting (`app/security/`, `app/verification/`, `app/reporting/`) — Person 3**
-   - Masks secrets/PII before sharing data with LLMs or reports.
-   - Validates that every root-cause claim cites valid retrieved `evidence_id`s.
-   - Generates final JSON and Markdown incident reports.
+The platform combines four decoupled layers:
+1. **Logistics Simulation & Telemetry (`app/logistics/simulator.py`, `app/simulator/`)**:
+   - Generates reproducible shipments across hubs, vehicles, and routes, transitioning them through valid lifecycle states (`CREATED -> PICKED_UP -> IN_TRANSIT -> ARRIVED_AT_HUB -> SORTING -> OUT_FOR_DELIVERY -> DELIVERED`, plus `DELAYED` / `EXCEPTION`).
+   - Persists state to normalized SQLite (`data/raw/logistics.db`) and appends JSONL telemetry to `data/logs/events.jsonl` and `data/metrics/metrics.jsonl`.
+2. **Real-Time Streaming & API (`app/dashboard/`)**:
+   - FastAPI REST API + thread-safe `EventBus` delivering Server-Sent Events (SSE) over `/api/stream` with heartbeats and automatic client reconnection.
+3. **Anomaly Detection & Impact Analysis (`app/logistics/anomaly_engine.py`, `impact_analyzer.py`)**:
+   - Detects latency spikes, error-rate spikes, delay spikes, and throughput drops while deduplicating downstream symptoms per `run_id`.
+   - Quantifies affected shipments, SLA breaches, and what-if recovery projections.
+4. **AI Investigation & Verified Reporting (`app/agent/`, `app/tools/`, `app/investigation/`, `app/verification/`, `app/reporting/`)**:
+   - Person 2 gathers read-only evidence and ranks root-cause hypotheses (with deterministic fallback when no LLM API key is configured).
+   - Person 3 validates every cited `evidence_id`, calculates evidence-weighted confidence, and generates JSON + Markdown reports.

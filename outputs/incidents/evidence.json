@@ -1,0 +1,102 @@
+[
+  {
+    "evidence_id": "EV001",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "logs",
+    "source_record_id": "EVT-F75042-00027",
+    "timestamp": "2026-12-23T11:39:45Z",
+    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0003 (+95m)",
+    "relevance": "Direct operational log/event symptom",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV002",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "logs",
+    "source_record_id": "EVT-F75042-00029",
+    "timestamp": "2026-12-23T11:39:45Z",
+    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0005 (+95m)",
+    "relevance": "Direct operational log/event symptom",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV003",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "logs",
+    "source_record_id": "EVT-F75042-00031",
+    "timestamp": "2026-12-23T11:39:45Z",
+    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0007 (+95m)",
+    "relevance": "Direct operational log/event symptom",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV004",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "logs",
+    "source_record_id": "EVT-F75042-00033",
+    "timestamp": "2026-12-23T11:39:45Z",
+    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0009 (+95m)",
+    "relevance": "Direct operational log/event symptom",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV005",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "logs",
+    "source_record_id": "EVT-F75042-00035",
+    "timestamp": "2026-12-23T11:39:45Z",
+    "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0011 (+95m)",
+    "relevance": "Direct operational log/event symptom",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV006",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "metrics",
+    "source_record_id": "MET-transform",
+    "timestamp": "2026-12-23T11:39:44Z",
+    "observation": "Stage transform: latency=250.06ms, error_rate=1.0, delayed=0",
+    "relevance": "Quantitative stage performance deviation",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV007",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "metrics",
+    "source_record_id": "MET-calculate_revenue",
+    "timestamp": "2026-12-23T11:39:44Z",
+    "observation": "Stage calculate_revenue: latency=180.01ms, error_rate=1.0, delayed=0",
+    "relevance": "Quantitative stage performance deviation",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV008",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "metrics",
+    "source_record_id": "MET-store",
+    "timestamp": "2026-12-23T11:39:44Z",
+    "observation": "Stage store: latency=206.14ms, error_rate=1.0, delayed=0",
+    "relevance": "Quantitative stage performance deviation",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV009",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "changes",
+    "source_record_id": "CHG-1042",
+    "timestamp": "2026-12-23T09:45:00Z",
+    "observation": "order-ingestion: Updated upstream order payload serializer v2.4",
+    "relevance": "Recent deployment or configuration change",
+    "retrieved": true
+  },
+  {
+    "evidence_id": "EV010",
+    "incident_id": "INC-2026-1356DA",
+    "source_type": "changes",
+    "source_record_id": "CHG-1043",
+    "timestamp": "2026-12-23T09:50:00Z",
+    "observation": "tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s",
+    "relevance": "Recent deployment or configuration change",
+    "retrieved": true
+  }
+]

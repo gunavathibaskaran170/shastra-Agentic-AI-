@@ -1,0 +1,142 @@
+{
+  "incident_id": "INC-2026-1356DA",
+  "investigation_mode": "DETERMINISTIC_EVIDENCE_FALLBACK",
+  "classification": {
+    "failure_domain": "INFRASTRUCTURE",
+    "severity": "HIGH",
+    "is_incident": true
+  },
+  "hypotheses": [
+    {
+      "hypothesis_id": "H001",
+      "description": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
+      "supporting_evidence": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008"
+      ],
+      "contradicting_evidence": [],
+      "status": "SUPPORTED",
+      "failure_domain": "INFRASTRUCTURE"
+    },
+    {
+      "hypothesis_id": "H003",
+      "description": "External service timeout or database connectivity failure halted stage processing.",
+      "supporting_evidence": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005",
+        "EV006",
+        "EV007",
+        "EV008",
+        "EV009",
+        "EV010"
+      ],
+      "contradicting_evidence": [],
+      "status": "SUPPORTED",
+      "failure_domain": "API"
+    }
+  ],
+  "timeline": [
+    {
+      "timestamp": "2026-12-23T09:45:00Z",
+      "event": "order-ingestion: Updated upstream order payload serializer v2.4",
+      "evidence_ids": [
+        "EV009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T09:50:00Z",
+      "event": "tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s",
+      "evidence_ids": [
+        "EV010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "event": "Stage transform: latency=250.06ms, error_rate=1.0, delayed=0",
+      "evidence_ids": [
+        "EV006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "event": "Stage calculate_revenue: latency=180.01ms, error_rate=1.0, delayed=0",
+      "evidence_ids": [
+        "EV007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:44Z",
+      "event": "Stage store: latency=206.14ms, error_rate=1.0, delayed=0",
+      "evidence_ids": [
+        "EV008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:45Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0003 (+95m)",
+      "evidence_ids": [
+        "EV001"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:45Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0005 (+95m)",
+      "evidence_ids": [
+        "EV002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:45Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0007 (+95m)",
+      "evidence_ids": [
+        "EV003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:45Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0009 (+95m)",
+      "evidence_ids": [
+        "EV004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T11:39:45Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-F75042-0011 (+95m)",
+      "evidence_ids": [
+        "EV005"
+      ]
+    }
+  ],
+  "root_cause": {
+    "claim": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
+    "evidence_ids": [
+      "EV001",
+      "EV002",
+      "EV003",
+      "EV004",
+      "EV005",
+      "EV006",
+      "EV007",
+      "EV008"
+    ],
+    "confidence": 89,
+    "status": "PROVISIONAL"
+  },
+  "missing_information": [
+    "Real-time carrier GPS telemetry",
+    "Upstream service trace spans"
+  ],
+  "validation": {
+    "is_valid": true,
+    "errors": []
+  }
+}
