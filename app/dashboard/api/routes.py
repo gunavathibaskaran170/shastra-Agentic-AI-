@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -17,10 +18,12 @@ from app.dashboard.services.event_bus import EventBus
 from app.dashboard.services.order_stream_manager import OrderStreamManager
 from app.dashboard.services.simulation_manager import SimulationManager
 from app.detection.baseline import load_baseline
+from app.impact.impact_analyzer import analyze_unified_impact
 from app.investigation.evidence_collector import collect_evidence
 from app.logistics.database import LOGISTICS_DB_PATH, get_connection
 from app.logistics.impact_analyzer import analyze_incident_impact
 from app.logistics.simulator import LogisticsSimulationEngine
+from app.remediation.remediation import generate_remediation
 from app.reporting.json_report import generate_json_report
 from app.reporting.markdown_report import generate_markdown_report
 from app.simulator.metrics_generator import read_records_jsonl, utc_now_iso
@@ -308,6 +311,144 @@ def create_api_router(
             if not rep:
                 raise HTTPException(status_code=404, detail=f"Report for {incident_id} not found. Run investigate first.")
         return {"report": json.loads(rep["report_json"]), "markdown_path": rep["markdown_path"]}
+
+    def _resolve_incident_context(incident_id: str) -> dict[str, Any]:
+        if not isinstance(incident_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", incident_id):
+            raise HTTPException(status_code=400, detail="Invalid incident_id format.")
+
+        inc_dict: dict[str, Any] | None = None
+        rep_data: dict[str, Any] | None = None
+        if logistics_sim.db_path.exists():
+            with get_connection(logistics_sim.db_path) as conn:
+                inc = conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+                if inc:
+                    inc_dict = dict(inc)
+                rep = conn.execute(
+                    "SELECT report_json FROM investigation_reports WHERE incident_id = ? ORDER BY created_at DESC LIMIT 1",
+                    (incident_id,),
+                ).fetchone()
+                if rep:
+                    rep_data = json.loads(rep["report_json"])
+
+        signal = _read_json_safe(config.DEFAULT_SIGNAL_PATH)
+        sig_match = signal if (signal and signal.get("incident_id") == incident_id) else None
+
+        diag_raw = _read_json_safe(config.DEFAULT_DIAGNOSIS_PATH)
+        diagnosis = diag_raw if (diag_raw and diag_raw.get("incident_id") == incident_id) else None
+        if diagnosis is None and rep_data is not None:
+            diagnosis = {
+                "incident_id": incident_id,
+                "classification": rep_data.get("classification", {}),
+                "root_cause": rep_data.get("root_cause", {}),
+                "hypotheses": rep_data.get("hypotheses", []),
+                "timeline": rep_data.get("timeline", []),
+                "missing_information": rep_data.get("missing_information", []),
+                "validation": rep_data.get("validation", {}),
+            }
+
+        if inc_dict is None and sig_match is None and diagnosis is None:
+            raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found.")
+
+        resolved_signal = sig_match
+        if resolved_signal is None and inc_dict is not None:
+            resolved_signal = {
+                "incident_id": inc_dict["incident_id"],
+                "run_id": inc_dict["run_id"],
+                "timestamp": inc_dict["timestamp"],
+                "severity_hint": inc_dict["severity"],
+                "anomaly_type": inc_dict["anomaly_type"],
+                "pipeline_stage": inc_dict["affected_component"],
+                "affected_hub": inc_dict["affected_hub"],
+                "description": inc_dict["description"],
+            }
+
+        evidence: list[dict[str, Any]] = []
+        if (sig_match is not None or diag_raw is not None) and config.DEFAULT_EVIDENCE_PATH.exists():
+            try:
+                parsed_ev = json.loads(config.DEFAULT_EVIDENCE_PATH.read_text(encoding="utf-8"))
+                if isinstance(parsed_ev, list):
+                    evidence = parsed_ev
+            except Exception:
+                evidence = []
+        if not evidence and resolved_signal is not None:
+            try:
+                evidence = collect_evidence(resolved_signal)
+            except Exception:
+                evidence = []
+
+        return {
+            "incident_id": incident_id,
+            "incident": inc_dict,
+            "signal": resolved_signal,
+            "diagnosis": diagnosis,
+            "evidence": evidence,
+        }
+
+    @router.get("/incidents/{incident_id}/impact")
+    def get_incident_impact(incident_id: str) -> dict[str, Any]:
+        ctx = _resolve_incident_context(incident_id)
+        result = analyze_unified_impact(
+            incident_id=incident_id,
+            signal=ctx["signal"],
+            diagnosis=ctx["diagnosis"],
+            evidence=ctx["evidence"],
+            db_path=logistics_sim.db_path,
+            orders_db_path=command_center.orders_db_path,
+        )
+        return {
+            **result,
+            "overview": {
+                "incident_id": incident_id,
+                "category": result["impact"]["category"],
+                "severity": result["impact"]["severity"],
+                "status": (ctx["incident"] or {}).get("status") or (ctx["signal"] or {}).get("status") or "OPEN",
+                "root_cause": ((ctx["diagnosis"] or {}).get("root_cause") or {}).get("claim"),
+                "confidence": ((ctx["diagnosis"] or {}).get("root_cause") or {}).get("confidence"),
+                "failed_stage": (result["impact"].get("affected_stages") or [None])[0],
+                "diagnosis_available": ctx["diagnosis"] is not None,
+            },
+        }
+
+    @router.post("/incidents/{incident_id}/analyze-impact")
+    def analyze_incident_impact_endpoint(incident_id: str) -> dict[str, Any]:
+        payload = get_incident_impact(incident_id)
+        event_bus.publish("impact_analyzed", {"incident_id": incident_id, "impact": payload["impact"]})
+        return payload
+
+    @router.get("/incidents/{incident_id}/remediation")
+    def get_incident_remediation(incident_id: str) -> dict[str, Any]:
+        ctx = _resolve_incident_context(incident_id)
+        impact_res = analyze_unified_impact(
+            incident_id=incident_id,
+            signal=ctx["signal"],
+            diagnosis=ctx["diagnosis"],
+            evidence=ctx["evidence"],
+            db_path=logistics_sim.db_path,
+            orders_db_path=command_center.orders_db_path,
+        )
+        diag = ctx["diagnosis"]
+        confidence = ((diag or {}).get("root_cause") or {}).get("confidence")
+        rem_res = generate_remediation(
+            signal=ctx["signal"],
+            diagnosis=diag,
+            evidence=ctx["evidence"],
+            confidence=confidence,
+            impact=impact_res,
+        )
+        return {
+            "overview": {
+                "incident_id": incident_id,
+                "category": impact_res["impact"]["category"],
+                "severity": impact_res["impact"]["severity"],
+                "status": (ctx["incident"] or {}).get("status") or (ctx["signal"] or {}).get("status") or "OPEN",
+                "root_cause": ((diag or {}).get("root_cause") or {}).get("claim") or "Diagnosis not yet run.",
+                "confidence": confidence,
+                "failed_stage": (impact_res["impact"].get("affected_stages") or [None])[0],
+                "diagnosis_available": diag is not None,
+            },
+            **impact_res,
+            **rem_res,
+        }
 
     # Backward-compatible endpoints
     @router.get("/pipeline/status")

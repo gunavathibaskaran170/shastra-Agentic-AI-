@@ -45,6 +45,7 @@
       <button class="tab" data-tab="performance">4. Performance &amp; Data Quality</button>
       <button class="tab" data-tab="incidents">5. Incident Management</button>
       <button class="tab" data-tab="faults">6. Fault Injection Center</button>
+      <button class="tab" data-tab="remediation">7. Impact &amp; Remediation Center</button>
     </nav>
 
     <!-- PAGE 1: COMMAND CENTER / OVERVIEW -->
@@ -431,6 +432,111 @@
           <div id="fi-log-status" class="info-box" style="margin-top:14px">
             <h4>Logistics Fault Status</h4>
             <div>Status: <strong>IDLE</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 7: IMPACT ANALYSIS & REMEDIATION CENTER -->
+    <section id="tab-remediation" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>IMPACT ANALYSIS &amp; REMEDIATION CENTER</h2>
+            <p class="subtitle">Evidence-grounded operational impact &amp; strictly ADVISORY_ONLY remediation recommendations</p>
+          </div>
+          <span class="tag ADVISORY">ADVISORY_ONLY &bull; NO AUTO-EXECUTION</span>
+        </div>
+
+        <!-- SECTION 7: ANALYSIS CONTROLS -->
+        <div class="control-bar">
+          <div class="control-group" style="min-width:280px">
+            <label for="rem-incident-select">Select Incident</label>
+            <select id="rem-incident-select">
+              <option value="">-- Select an Incident --</option>
+            </select>
+          </div>
+          <div class="control-actions">
+            <button id="btn-analyze-impact" class="btn btn-primary" disabled>Analyze Impact</button>
+            <button id="btn-gen-remediation" class="btn btn-secondary" disabled>Generate Remediation</button>
+            <button id="btn-refresh-analysis" class="btn btn-secondary" disabled>Refresh Analysis</button>
+          </div>
+          <div id="rem-control-feedback" class="control-feedback">Select an incident to analyze impact and remediation.</div>
+        </div>
+        <div id="rem-timestamp" class="mono" style="font-size:0.74rem;color:#9CA3AF;margin-top:8px">Last Analysis: —</div>
+        <div id="rem-error-banner" class="info-box" style="display:none;border-left:4px solid #F52F78;margin-top:10px"></div>
+      </div>
+
+      <!-- SECTION 1: INCIDENT OVERVIEW -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>1. Incident Overview</h2>
+          <span id="rem-ov-status-badge" class="tag">NO INCIDENT SELECTED</span>
+        </div>
+        <div id="rem-overview-grid" class="kpi-grid">
+          <div class="empty-state">Select an incident and run analysis to view overview details.</div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: OPERATIONAL IMPACT -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>2. Operational Impact</h2>
+          <span id="rem-impact-category" class="tag">CATEGORY: —</span>
+        </div>
+        <div id="rem-impact-kpis" class="kpi-grid">
+          <div class="kpi-card"><span class="kpi-label">Affected Orders</span><span id="rem-kpi-orders" class="kpi-value">—</span><span id="rem-kpi-orders-status" class="kpi-hint">Status: —</span></div>
+          <div class="kpi-card"><span class="kpi-label">Revenue Processing Impact</span><span id="rem-kpi-revenue" class="kpi-value">—</span><span id="rem-kpi-revenue-status" class="kpi-hint">Status: —</span></div>
+          <div class="kpi-card"><span class="kpi-label">Affected Logistics Hubs</span><span id="rem-kpi-hubs" class="kpi-value">—</span><span id="rem-kpi-hubs-status" class="kpi-hint">Hubs: —</span></div>
+          <div class="kpi-card"><span class="kpi-label">Affected Shipments</span><span id="rem-kpi-shipments" class="kpi-value">—</span><span id="rem-kpi-shipments-status" class="kpi-hint">Status: —</span></div>
+        </div>
+        <div id="rem-impact-details" class="stack" style="margin-top:12px"></div>
+      </div>
+
+      <div class="two-col">
+        <!-- SECTION 3: REMEDIATION RECOMMENDATIONS -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>3. Remediation Recommendations</h2>
+            <span id="rem-exec-mode-badge" class="tag ADVISORY">ADVISORY_ONLY</span>
+          </div>
+          <div id="rem-steps-container" class="stack">
+            <div class="empty-state">Click "Generate Remediation" to build evidence-grounded recommendations.</div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: RISK ASSESSMENT -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>4. Risk Assessment</h2>
+            <span class="tag WARNING">HUMAN REVIEW REQUIRED</span>
+          </div>
+          <div id="rem-risks-container" class="stack">
+            <div class="empty-state">Risk assessment will appear after remediation generation.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- SECTION 5: VALIDATION CHECKLIST -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>5. Validation Checklist (Human Engineer)</h2>
+            <span class="tag">POST-FIX VERIFICATION</span>
+          </div>
+          <div id="rem-validation-container" class="stack">
+            <div class="empty-state">Validation steps appear here after remediation generation.</div>
+          </div>
+        </div>
+
+        <!-- SECTION 6: ROLLBACK PLAN -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>6. Rollback Plan</h2>
+            <span class="tag CRITICAL">MANUAL EXECUTION ONLY</span>
+          </div>
+          <div id="rem-rollback-container" class="stack">
+            <div class="empty-state">Rollback considerations appear here after remediation generation.</div>
           </div>
         </div>
       </div>

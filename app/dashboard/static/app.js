@@ -7,6 +7,7 @@ const state = {
   metrics: [],
   logs: [],
   incidents: [],
+  selectedRemediationIncidentId: "",
   commandCenter: null,
   orderTelemetry: null,
   eventSource: null,
@@ -544,6 +545,7 @@ async function refreshAll() {
     renderMap();
     renderShipments();
     renderIncidents();
+    syncRemediationIncidentSelect();
     renderLogs();
     renderAllCharts();
     els.lastEventTs.textContent = cc.timestamp || new Date().toISOString();
@@ -612,3 +614,228 @@ document.getElementById("log-level-filter").addEventListener("change", renderLog
 // Gentle 3s background sync so external stream.py terminal processes show up live
 setInterval(() => scheduleRefresh(100), 3000);
 refreshAll().then(connectSSE);
+
+// --- PHASE 4 & 5: IMPACT ANALYSIS & REMEDIATION CENTER ---
+function syncRemediationIncidentSelect() {
+  const sel = document.getElementById("rem-incident-select");
+  if (!sel) return;
+  const current = state.selectedRemediationIncidentId;
+  const opts = ['<option value="">-- Select an Incident --</option>'].concat(
+    state.incidents.map(
+      (i) => `<option value="${i.incident_id}">${i.incident_id} (${i.severity} • ${i.pipeline})</option>`
+    )
+  );
+  sel.innerHTML = opts.join("");
+  if (current && state.incidents.some((i) => i.incident_id === current)) {
+    sel.value = current;
+  } else if (current) {
+    state.selectedRemediationIncidentId = "";
+    resetRemediationUI();
+  }
+  updateRemButtons();
+}
+
+function updateRemButtons() {
+  const hasId = Boolean(state.selectedRemediationIncidentId);
+  const b1 = document.getElementById("btn-analyze-impact");
+  const b2 = document.getElementById("btn-gen-remediation");
+  const b3 = document.getElementById("btn-refresh-analysis");
+  if (b1) b1.disabled = !hasId;
+  if (b2) b2.disabled = !hasId;
+  if (b3) b3.disabled = !hasId;
+}
+
+function setRemError(msg) {
+  const box = document.getElementById("rem-error-banner");
+  if (!box) return;
+  if (!msg) {
+    box.style.display = "none";
+    box.innerHTML = "";
+  } else {
+    box.style.display = "block";
+    box.innerHTML = `<span class="tag ERROR">API ERROR</span> ${msg}`;
+  }
+}
+
+function resetRemediationUI() {
+  setRemError("");
+  document.getElementById("rem-ov-status-badge").textContent = "NO INCIDENT SELECTED";
+  document.getElementById("rem-overview-grid").innerHTML = `<div class="empty-state">Select an incident and run analysis to view overview details.</div>`;
+  document.getElementById("rem-impact-category").textContent = "CATEGORY: —";
+  document.getElementById("rem-kpi-orders").textContent = "—";
+  document.getElementById("rem-kpi-orders-status").textContent = "Status: —";
+  document.getElementById("rem-kpi-revenue").textContent = "—";
+  document.getElementById("rem-kpi-revenue-status").textContent = "Status: —";
+  document.getElementById("rem-kpi-hubs").textContent = "—";
+  document.getElementById("rem-kpi-hubs-status").textContent = "Hubs: —";
+  document.getElementById("rem-kpi-shipments").textContent = "—";
+  document.getElementById("rem-kpi-shipments-status").textContent = "Status: —";
+  document.getElementById("rem-impact-details").innerHTML = "";
+  document.getElementById("rem-steps-container").innerHTML = `<div class="empty-state">Click "Generate Remediation" to build evidence-grounded recommendations.</div>`;
+  document.getElementById("rem-risks-container").innerHTML = `<div class="empty-state">Risk assessment will appear after remediation generation.</div>`;
+  document.getElementById("rem-validation-container").innerHTML = `<div class="empty-state">Validation steps appear here after remediation generation.</div>`;
+  document.getElementById("rem-rollback-container").innerHTML = `<div class="empty-state">Rollback considerations appear here after remediation generation.</div>`;
+}
+
+function renderImpactAndOverview(data, expectedIncidentId) {
+  if (state.selectedRemediationIncidentId !== expectedIncidentId) return;
+  const ov = data.overview || {};
+  const imp = data.impact || {};
+
+  document.getElementById("rem-ov-status-badge").textContent = `${ov.status || "OPEN"} • ${ov.severity || "UNKNOWN"}`;
+  document.getElementById("rem-overview-grid").innerHTML = `
+    <div class="kpi-card"><span class="kpi-label">Incident ID</span><span class="kpi-value mono" style="font-size:1rem">${ov.incident_id || "—"}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Category</span><span class="kpi-value" style="font-size:1rem">${ov.category || "—"}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Severity</span><span class="kpi-value accent" style="font-size:1rem">${ov.severity || "UNKNOWN"}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Failed Stage</span><span class="kpi-value mono" style="font-size:1rem">${ov.failed_stage || "UNKNOWN"}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Confidence</span><span class="kpi-value" style="font-size:1rem">${ov.confidence !== null && ov.confidence !== undefined ? `${ov.confidence}%` : "UNKNOWN"}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Root Cause</span><span class="kpi-hint" style="font-size:0.8rem;color:#F5F7FA">${ov.root_cause || "Diagnosis not yet available"}</span></div>
+  `;
+
+  document.getElementById("rem-impact-category").textContent = `CATEGORY: ${imp.category || "—"}`;
+  const ord = imp.affected_orders || {};
+  const rev = imp.revenue_impact || {};
+  const shps = imp.affected_shipments || {};
+  const hubs = imp.affected_hubs || [];
+
+  document.getElementById("rem-kpi-orders").textContent = ord.value !== null && ord.value !== undefined ? ord.value : (ord.status || "UNKNOWN");
+  document.getElementById("rem-kpi-orders-status").textContent = `Status: ${ord.status || "UNKNOWN"}`;
+
+  if (rev.value !== null && rev.value !== undefined) {
+    document.getElementById("rem-kpi-revenue").textContent = `$${Number(rev.value).toFixed(2)}`;
+  } else {
+    document.getElementById("rem-kpi-revenue").textContent = rev.disruption_detected ? "DISRUPTION (LOSS UNKNOWN)" : (rev.status || "UNKNOWN");
+  }
+  document.getElementById("rem-kpi-revenue-status").textContent = `Status: ${rev.status || "UNKNOWN"}`;
+
+  document.getElementById("rem-kpi-hubs").textContent = hubs.length ? hubs.length : (imp.category === "LOGISTICS" ? "0" : "N/A");
+  document.getElementById("rem-kpi-hubs-status").textContent = hubs.length ? hubs.join(", ") : "No affected hubs";
+
+  document.getElementById("rem-kpi-shipments").textContent = shps.value !== null && shps.value !== undefined ? shps.value : (shps.status || "UNKNOWN");
+  document.getElementById("rem-kpi-shipments-status").textContent = `Status: ${shps.status || "UNKNOWN"}`;
+
+  const lims = imp.limitations || [];
+  const evIds = imp.evidence || [];
+  document.getElementById("rem-impact-details").innerHTML = `
+    <div class="info-box">
+      <h4>Impact Evidence &amp; Stages</h4>
+      <div><strong>Affected Stages:</strong> ${(imp.affected_stages || []).join(", ") || "None identified"}</div>
+      <div><strong>Evidence IDs:</strong> ${evIds.join(", ") || "None"}</div>
+    </div>
+    ${lims.length ? `<div class="info-box" style="border-left:4px solid #FFB51B"><h4>Known Limitations</h4>${lims.map((l) => `<div>&bull; ${l}</div>`).join("")}</div>` : ""}
+  `;
+  document.getElementById("rem-timestamp").textContent = `Last Analysis: ${imp.analyzed_at || new Date().toISOString()}`;
+}
+
+function renderRemediationSections(rem, expectedIncidentId) {
+  if (state.selectedRemediationIncidentId !== expectedIncidentId || !rem) return;
+  document.getElementById("rem-exec-mode-badge").textContent = `${rem.execution_mode || "ADVISORY_ONLY"} • HUMAN REQUIRED`;
+
+  const steps = rem.proposed_steps || [];
+  document.getElementById("rem-steps-container").innerHTML = `
+    <div class="info-box">
+      <h4>Root Cause Summary (${rem.fault_profile || "GENERAL"})</h4>
+      <div>${rem.root_cause || "Not available"}</div>
+      <div class="mono" style="font-size:0.72rem;color:#9CA3AF;margin-top:4px">Mode: ${rem.execution_mode} &bull; Requires Human Action: ${String(rem.requires_human_action)}</div>
+    </div>
+    ${steps.map((s) => `
+      <div class="info-box">
+        <h4>Step ${s.step_number}: ${s.title} <span class="tag ${s.priority}">${s.priority}</span></h4>
+        <div>${s.description}</div>
+        <div class="mono" style="font-size:0.72rem;color:#9CA3AF;margin-top:4px">Component: ${s.target_component} &bull; Evidence: ${(s.evidence_ids || []).join(", ") || "None"}</div>
+      </div>
+    `).join("") || `<div class="empty-state">No remediation steps generated.</div>`}
+  `;
+
+  const risks = rem.risks || [];
+  document.getElementById("rem-risks-container").innerHTML = risks.map((r) => `
+    <div class="info-box">
+      <h4>${r.category}</h4>
+      <div><strong>Risk:</strong> ${r.description}</div>
+      <div><strong>Consequence:</strong> ${r.consequence}</div>
+      <div style="color:#FFB51B;font-size:0.74rem;margin-top:4px"><strong>Uncertainty:</strong> ${r.uncertainty}</div>
+      <div class="mono" style="font-size:0.72rem;color:#9CA3AF">Evidence: ${(r.evidence_ids || []).join(", ") || "None"}</div>
+    </div>
+  `).join("") || `<div class="empty-state">No risks documented.</div>`;
+
+  const checks = rem.validation || [];
+  document.getElementById("rem-validation-container").innerHTML = checks.map((c) => `
+    <div class="check-item">
+      <input type="checkbox" ${c.completed ? "checked" : ""} disabled title="Human verification required after manual fix" />
+      <div>
+        <div class="mono" style="font-size:0.76rem;font-weight:700">${c.check_id}: ${c.description}</div>
+        <div style="font-size:0.74rem;color:#9CA3AF">Method: ${c.verification_method}</div>
+      </div>
+    </div>
+  `).join("") || `<div class="empty-state">No validation checks available.</div>`;
+
+  const rb = rem.rollback || [];
+  document.getElementById("rem-rollback-container").innerHTML = `
+    <div class="info-box" style="border-left:4px solid #F52F78">
+      <div><strong>Manual Execution Warning:</strong> Never auto-execute rollback actions. Verify system state before and after each step.</div>
+    </div>
+    ${rb.map((item) => `
+      <div class="info-box">
+        <h4>Rollback Step ${item.step}</h4>
+        <div>${item.description}</div>
+        <div style="font-size:0.74rem;color:#9CA3AF;margin-top:4px"><strong>Verify:</strong> ${item.verification}</div>
+      </div>
+    `).join("")}
+  `;
+}
+
+async function runImpactAnalysis(incidentId) {
+  const feedback = document.getElementById("rem-control-feedback");
+  setRemError("");
+  feedback.textContent = `Analyzing impact for ${incidentId}...`;
+  try {
+    const res = await fetch(`/api/incidents/${encodeURIComponent(incidentId)}/analyze-impact`, { method: "POST" });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+    renderImpactAndOverview(body, incidentId);
+    feedback.textContent = `Impact analyzed for ${incidentId}.`;
+  } catch (err) {
+    setRemError(err.message);
+    feedback.textContent = "Impact analysis failed.";
+  }
+}
+
+async function runRemediationGeneration(incidentId) {
+  const feedback = document.getElementById("rem-control-feedback");
+  setRemError("");
+  feedback.textContent = `Generating advisory remediation for ${incidentId}...`;
+  try {
+    const res = await fetch(`/api/incidents/${encodeURIComponent(incidentId)}/remediation`);
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+    renderImpactAndOverview(body, incidentId);
+    renderRemediationSections(body.remediation, incidentId);
+    feedback.textContent = `Advisory remediation ready for ${incidentId}.`;
+  } catch (err) {
+    setRemError(err.message);
+    feedback.textContent = "Remediation generation failed.";
+  }
+}
+
+document.getElementById("rem-incident-select")?.addEventListener("change", (e) => {
+  state.selectedRemediationIncidentId = e.target.value || "";
+  resetRemediationUI();
+  updateRemButtons();
+  document.getElementById("rem-control-feedback").textContent = state.selectedRemediationIncidentId
+    ? `Selected ${state.selectedRemediationIncidentId}. Click Analyze Impact or Generate Remediation.`
+    : "Select an incident to analyze impact and remediation.";
+});
+
+document.getElementById("btn-analyze-impact")?.addEventListener("click", () => {
+  if (state.selectedRemediationIncidentId) runImpactAnalysis(state.selectedRemediationIncidentId);
+});
+
+document.getElementById("btn-gen-remediation")?.addEventListener("click", () => {
+  if (state.selectedRemediationIncidentId) runRemediationGeneration(state.selectedRemediationIncidentId);
+});
+
+document.getElementById("btn-refresh-analysis")?.addEventListener("click", async () => {
+  if (!state.selectedRemediationIncidentId) return;
+  await runImpactAnalysis(state.selectedRemediationIncidentId);
+  await runRemediationGeneration(state.selectedRemediationIncidentId);
+});
