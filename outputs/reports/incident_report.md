@@ -1,115 +1,133 @@
 # Incident Intelligence Report
 
-**Incident ID:** INC-2026-001
-**Generated at:** 2026-12-24T09:54:11.284860+00:00
+**Incident ID:** INC-INT-001
+**Generated at:** 2026-12-25T15:34:06.753476+00:00
 
 ## 1. Incident Summary
 
-- **Failure domain:** INFRASTRUCTURE
+- **Failure domain:** UNKNOWN
 - **Severity:** CRITICAL
 - **Is incident:** True
 - **Investigation mode:** DETERMINISTIC_EVIDENCE_FALLBACK
 
 ## 2. Root Cause Analysis
 
-**Claim:** Hub sorting capacity bottleneck caused congestion and downstream shipment delays.
+**Claim:** Insufficient direct evidence to determine root cause.
 
-- **Status:** PROVISIONAL
-- **Confidence:** 85/100
-- **Evidence IDs:** EV001, EV002, EV003, EV004, EV005, EV006
+- **Status:** UNKNOWN
+- **Confidence:** 0/100
+- **Evidence IDs:** None
 
-**Confidence explanation:** Heuristic confidence score of 85/100, not a calibrated probability. There are 6 verified supporting evidence record(s) and 0 verified contradicting records. The score starts at 50, adds 15 points per supporting record, and subtracts 20 points per contradicting record, bounded between 0 and 100. Provisional diagnoses are capped at 85.
+**Confidence explanation:** Heuristic confidence score of 0/100, not a calibrated probability. There are 0 verified supporting evidence record(s) and 0 verified contradicting records. The score starts at 50, adds 15 points per supporting record, and subtracts 20 points per contradicting record, bounded between 0 and 100. Provisional diagnoses are capped at 85.
 
 ## 3. Investigation Hypotheses
 
 ### H001 - INFRASTRUCTURE
 
 - **Claim:** Hub sorting capacity bottleneck caused congestion and downstream shipment delays.
-- **Status:** SUPPORTED
-- **Supporting evidence:** EV001, EV002, EV003, EV004, EV005, EV006
+- **Status:** INCONCLUSIVE
+- **Supporting evidence:** None
 - **Contradicting evidence:** None
-- **Explanation:** Not available
+- **Explanation:** No direct retrieved evidence supports this hypothesis.
 
 ### H003 - SQL
 
 - **Claim:** External service timeout or database connectivity failure halted stage processing.
-- **Status:** SUPPORTED
-- **Supporting evidence:** EV001, EV002, EV003, EV004, EV005, EV006, EV007, EV008
+- **Status:** INCONCLUSIVE
+- **Supporting evidence:** None
 - **Contradicting evidence:** None
-- **Explanation:** Not available
+- **Explanation:** No direct retrieved evidence supports this hypothesis.
 
 ### H004 - DATA_QUALITY
 
 - **Claim:** Malformed payload or schema mismatch caused record validation/transformation failures.
-- **Status:** SUPPORTED
-- **Supporting evidence:** EV001, EV002, EV003, EV004, EV005, EV006
+- **Status:** INCONCLUSIVE
+- **Supporting evidence:** None
 - **Contradicting evidence:** None
-- **Explanation:** Not available
+- **Explanation:** No direct retrieved evidence supports this hypothesis.
 
 ## 4. Confirmed Observations
 
-- **[EV001]** (logs): Transform stage errors (100): Order ORD-00001: Column customer_region not found
-- **[EV002]** (logs): Calculated revenue for 0 orders (total=0.00)
-- **[EV003]** (logs): Stored 0 processed orders into orders.db
-- **[EV004]** (metrics): Stage transform: latency=250.04ms, error_rate=1.0, delayed=0
-- **[EV005]** (metrics): Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0
-- **[EV006]** (metrics): Stage store: latency=201.47ms, error_rate=1.0, delayed=0
-- **[EV007]** (changes): order-ingestion: Updated upstream order payload serializer v2.4
-- **[EV008]** (changes): tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s
-- **[EV009]** (dependencies): {"pipeline": "revenue_pipeline", "services": {"order-ingestion": ["orders-upstream-feed"], "order-transformer": ["order-validator", "tax-enrichment-client"], "order-validator": ["order-ingestion"], "revenue-calculator": ["order-transformer"], "sqlite-order-writer": ["revenue-calculator", "orders.db"]}}
-- **[EV010]** (incidents): {"failure_domain": "SCHEMA", "incident_id": "INC-2026-000", "resolution_note": "Restored customer_region field in upstream contract", "summary": "Upstream serializer dropped region field causing 100% transform failure", "timestamp": "2026-11-15T14:20:00Z"}
+- **[EV001]** (logs): Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0009 (+95m)
+- **[EV002]** (logs): Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0011 (+95m)
+- **[EV003]** (logs): Transform stage errors (100): Order ORD-00001: Column customer_region not found
+- **[EV004]** (logs): Calculated revenue for 0 orders (total=0.00)
+- **[EV005]** (logs): Stored 0 processed orders into orders.db
+- **[EV006]** (metrics): Stage transform: latency=250.03ms, error_rate=1.0, delayed=0
+- **[EV007]** (metrics): Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0
+- **[EV008]** (metrics): Stage store: latency=209.92ms, error_rate=1.0, delayed=0
+- **[EV009]** (changes): order-ingestion: Updated upstream order payload serializer v2.4
+- **[EV010]** (changes): tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s
+- **[EV011]** (dependencies): {"pipeline": "revenue_pipeline", "services": {"order-ingestion": ["orders-upstream-feed"], "order-transformer": ["order-validator", "tax-enrichment-client"], "order-validator": ["order-ingestion"], "revenue-calculator": ["order-transformer"], "sqlite-order-writer": ["revenue-calculator", "orders.db"]}}
+- **[EV012]** (incidents): {"failure_domain": "SCHEMA", "incident_id": "INC-2026-000", "resolution_note": "Restored customer_region field in upstream contract", "summary": "Upstream serializer dropped region field causing 100% transform failure", "timestamp": "2026-11-15T14:20:00Z"}
+- **[EV013]** (incidents): 25 shipments delayed in TRANSFORMATION (threshold=3).
 
 ## 5. Incident Timeline
 
 ### 2026-11-15T14:20:00Z
 
 - **Event:** Upstream serializer dropped region field causing 100% transform failure
-- **Evidence IDs:** EV010
+- **Evidence IDs:** EV012
 
 ### 2026-12-23T09:45:00Z
 
 - **Event:** order-ingestion: Updated upstream order payload serializer v2.4
-- **Evidence IDs:** EV007
+- **Evidence IDs:** EV009
 
 ### 2026-12-23T09:50:00Z
 
 - **Event:** tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s
-- **Evidence IDs:** EV008
+- **Evidence IDs:** EV010
 
-### 2026-12-24T09:54:11Z
+### 2026-12-24T09:40:04Z
 
-- **Event:** Transform stage errors (100): Order ORD-00001: Column customer_region not found
+- **Event:** 25 shipments delayed in TRANSFORMATION (threshold=3).
+- **Evidence IDs:** EV013
+
+### 2026-12-25T15:31:36Z
+
+- **Event:** Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0009 (+95m)
 - **Evidence IDs:** EV001
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:31:36Z
 
-- **Event:** Calculated revenue for 0 orders (total=0.00)
+- **Event:** Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0011 (+95m)
 - **Evidence IDs:** EV002
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:34:06Z
 
-- **Event:** Stored 0 processed orders into orders.db
+- **Event:** Transform stage errors (100): Order ORD-00001: Column customer_region not found
 - **Evidence IDs:** EV003
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:34:06Z
 
-- **Event:** Stage transform: latency=250.04ms, error_rate=1.0, delayed=0
+- **Event:** Calculated revenue for 0 orders (total=0.00)
 - **Evidence IDs:** EV004
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:34:06Z
 
-- **Event:** Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0
+- **Event:** Stored 0 processed orders into orders.db
 - **Evidence IDs:** EV005
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:34:06Z
 
-- **Event:** Stage store: latency=201.47ms, error_rate=1.0, delayed=0
+- **Event:** Stage transform: latency=250.03ms, error_rate=1.0, delayed=0
 - **Evidence IDs:** EV006
 
-### 2026-12-24T09:54:11Z
+### 2026-12-25T15:34:06Z
+
+- **Event:** Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0
+- **Evidence IDs:** EV007
+
+### 2026-12-25T15:34:06Z
+
+- **Event:** Stage store: latency=209.92ms, error_rate=1.0, delayed=0
+- **Evidence IDs:** EV008
+
+### 2026-12-25T15:34:06Z
 
 - **Event:** No readable event details available.
-- **Evidence IDs:** EV009
+- **Evidence IDs:** EV011
 
 ## 6. Recommended Next Steps
 
@@ -118,8 +136,7 @@
 
 ## 7. Missing Information
 
-- Real-time carrier GPS telemetry
-- Upstream service trace spans
+- Direct supporting log and metric evidence
 
 ---
 

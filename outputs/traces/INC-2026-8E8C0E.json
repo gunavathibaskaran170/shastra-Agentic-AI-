@@ -1,0 +1,90 @@
+{
+  "incident_id": "INC-2026-8E8C0E",
+  "llm_mode": "offline_fallback",
+  "steps": [
+    {
+      "step": "signal_received"
+    },
+    {
+      "step": "tool_called",
+      "source_type": "logs"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "logs",
+      "evidence_ids": [
+        "EV001",
+        "EV002",
+        "EV003",
+        "EV004",
+        "EV005"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "metrics"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "metrics",
+      "evidence_ids": [
+        "EV006",
+        "EV007",
+        "EV008"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "changes"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "changes",
+      "evidence_ids": [
+        "EV009",
+        "EV010"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "dependencies"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "dependencies",
+      "evidence_ids": [
+        "EV011"
+      ]
+    },
+    {
+      "step": "tool_called",
+      "source_type": "incidents"
+    },
+    {
+      "step": "evidence_retrieved",
+      "source_type": "incidents",
+      "evidence_ids": [
+        "EV012",
+        "EV013"
+      ]
+    },
+    {
+      "step": "hypotheses_generated",
+      "hypothesis_ids": [
+        "H001",
+        "H003",
+        "H004"
+      ]
+    },
+    {
+      "step": "llm_ranking",
+      "llm_mode": "offline_fallback"
+    },
+    {
+      "step": "final_diagnosis",
+      "status": "UNKNOWN",
+      "evidence_ids": [],
+      "missing_fact_count": 1
+    }
+  ]
+}

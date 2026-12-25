@@ -1,312 +1,255 @@
 {
   "report_version": "1.0",
-  "report_id": "REP-D826631A",
-  "incident_id": "INC-2026-001",
-  "generated_at": "2026-12-24T09:54:11Z",
+  "report_id": "REP-2F35E982",
+  "incident_id": "INC-INT-001",
+  "generated_at": "2026-12-25T15:34:06Z",
   "investigation_mode": "DETERMINISTIC_EVIDENCE_FALLBACK",
   "classification": {
-    "failure_domain": "INFRASTRUCTURE",
+    "failure_domain": "UNKNOWN",
     "severity": "CRITICAL",
     "is_incident": true
   },
   "root_cause": {
-    "claim": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
-    "evidence_ids": [
-      "EV001",
-      "EV002",
-      "EV003",
-      "EV004",
-      "EV005",
-      "EV006"
-    ],
-    "confidence": 85,
-    "status": "PROVISIONAL",
-    "confidence_explanation": "Heuristic confidence score of 85/100, not a calibrated probability. There are 6 verified supporting evidence record(s) and 0 verified contradicting records. The score starts at 50, adds 15 points per supporting record, and subtracts 20 points per contradicting record, bounded between 0 and 100. Provisional diagnoses are capped at 85."
+    "claim": "Insufficient direct evidence to determine root cause.",
+    "evidence_ids": [],
+    "confidence": 0,
+    "status": "UNKNOWN",
+    "confidence_explanation": "Heuristic confidence score of 0/100, not a calibrated probability. There are 0 verified supporting evidence record(s) and 0 verified contradicting records. The score starts at 50, adds 15 points per supporting record, and subtracts 20 points per contradicting record, bounded between 0 and 100. Provisional diagnoses are capped at 85."
   },
   "hypotheses": [
     {
       "hypothesis_id": "H001",
       "description": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
       "claim": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "INFRASTRUCTURE"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "INFRASTRUCTURE",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     },
     {
       "hypothesis_id": "H003",
       "description": "External service timeout or database connectivity failure halted stage processing.",
       "claim": "External service timeout or database connectivity failure halted stage processing.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006",
-        "EV007",
-        "EV008"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006",
-        "EV007",
-        "EV008"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "SQL"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "SQL",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     },
     {
       "hypothesis_id": "H004",
       "description": "Malformed payload or schema mismatch caused record validation/transformation failures.",
       "claim": "Malformed payload or schema mismatch caused record validation/transformation failures.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "DATA_QUALITY"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "DATA_QUALITY",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     }
   ],
   "confirmed_observations": [
     {
       "evidence_id": "EV001",
       "source": "logs",
-      "observation": "Transform stage errors (100): Order ORD-00001: Column customer_region not found"
+      "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0009 (+95m)"
     },
     {
       "evidence_id": "EV002",
       "source": "logs",
-      "observation": "Calculated revenue for 0 orders (total=0.00)"
+      "observation": "Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0011 (+95m)"
     },
     {
       "evidence_id": "EV003",
       "source": "logs",
-      "observation": "Stored 0 processed orders into orders.db"
+      "observation": "Transform stage errors (100): Order ORD-00001: Column customer_region not found"
     },
     {
       "evidence_id": "EV004",
-      "source": "metrics",
-      "observation": "Stage transform: latency=250.04ms, error_rate=1.0, delayed=0"
+      "source": "logs",
+      "observation": "Calculated revenue for 0 orders (total=0.00)"
     },
     {
       "evidence_id": "EV005",
-      "source": "metrics",
-      "observation": "Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0"
+      "source": "logs",
+      "observation": "Stored 0 processed orders into orders.db"
     },
     {
       "evidence_id": "EV006",
       "source": "metrics",
-      "observation": "Stage store: latency=201.47ms, error_rate=1.0, delayed=0"
+      "observation": "Stage transform: latency=250.03ms, error_rate=1.0, delayed=0"
     },
     {
       "evidence_id": "EV007",
+      "source": "metrics",
+      "observation": "Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0"
+    },
+    {
+      "evidence_id": "EV008",
+      "source": "metrics",
+      "observation": "Stage store: latency=209.92ms, error_rate=1.0, delayed=0"
+    },
+    {
+      "evidence_id": "EV009",
       "source": "changes",
       "observation": "order-ingestion: Updated upstream order payload serializer v2.4"
     },
     {
-      "evidence_id": "EV008",
+      "evidence_id": "EV010",
       "source": "changes",
       "observation": "tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s"
     },
     {
-      "evidence_id": "EV009",
+      "evidence_id": "EV011",
       "source": "dependencies",
       "observation": "{\"pipeline\": \"revenue_pipeline\", \"services\": {\"order-ingestion\": [\"orders-upstream-feed\"], \"order-transformer\": [\"order-validator\", \"tax-enrichment-client\"], \"order-validator\": [\"order-ingestion\"], \"revenue-calculator\": [\"order-transformer\"], \"sqlite-order-writer\": [\"revenue-calculator\", \"orders.db\"]}}"
     },
     {
-      "evidence_id": "EV010",
+      "evidence_id": "EV012",
       "source": "incidents",
       "observation": "{\"failure_domain\": \"SCHEMA\", \"incident_id\": \"INC-2026-000\", \"resolution_note\": \"Restored customer_region field in upstream contract\", \"summary\": \"Upstream serializer dropped region field causing 100% transform failure\", \"timestamp\": \"2026-11-15T14:20:00Z\"}"
+    },
+    {
+      "evidence_id": "EV013",
+      "source": "incidents",
+      "observation": "25 shipments delayed in TRANSFORMATION (threshold=3)."
     }
   ],
-  "likely_explanations": [
+  "likely_explanations": [],
+  "unverified_hypotheses": [
     {
       "hypothesis_id": "H001",
       "description": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
       "claim": "Hub sorting capacity bottleneck caused congestion and downstream shipment delays.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "INFRASTRUCTURE"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "INFRASTRUCTURE",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     },
     {
       "hypothesis_id": "H003",
       "description": "External service timeout or database connectivity failure halted stage processing.",
       "claim": "External service timeout or database connectivity failure halted stage processing.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006",
-        "EV007",
-        "EV008"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006",
-        "EV007",
-        "EV008"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "SQL"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "SQL",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     },
     {
       "hypothesis_id": "H004",
       "description": "Malformed payload or schema mismatch caused record validation/transformation failures.",
       "claim": "Malformed payload or schema mismatch caused record validation/transformation failures.",
-      "supporting_evidence": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
-      "supporting_evidence_ids": [
-        "EV001",
-        "EV002",
-        "EV003",
-        "EV004",
-        "EV005",
-        "EV006"
-      ],
+      "supporting_evidence": [],
+      "supporting_evidence_ids": [],
       "contradicting_evidence": [],
       "contradicting_evidence_ids": [],
-      "status": "SUPPORTED",
-      "failure_domain": "DATA_QUALITY"
+      "status": "INCONCLUSIVE",
+      "failure_domain": "DATA_QUALITY",
+      "evaluation_explanation": "No direct retrieved evidence supports this hypothesis."
     }
   ],
-  "unverified_hypotheses": [],
   "timeline": [
     {
       "timestamp": "2026-11-15T14:20:00Z",
       "event": "{\"failure_domain\": \"SCHEMA\", \"incident_id\": \"INC-2026-000\", \"resolution_note\": \"Restored customer_region field in upstream contract\", \"summary\": \"Upstream serializer dropped region field causing 100% transform failure\", \"timestamp\": \"2026-11-15T14:20:00Z\"}",
       "evidence_ids": [
-        "EV010"
+        "EV012"
       ]
     },
     {
       "timestamp": "2026-12-23T09:45:00Z",
       "event": "order-ingestion: Updated upstream order payload serializer v2.4",
       "evidence_ids": [
-        "EV007"
+        "EV009"
       ]
     },
     {
       "timestamp": "2026-12-23T09:50:00Z",
       "event": "tax-enrichment-client: Adjusted HTTP timeout threshold from 10s to 5s",
       "evidence_ids": [
-        "EV008"
+        "EV010"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Transform stage errors (100): Order ORD-00001: Column customer_region not found",
+      "timestamp": "2026-12-24T09:40:04Z",
+      "event": "25 shipments delayed in TRANSFORMATION (threshold=3).",
+      "evidence_ids": [
+        "EV013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T15:31:36Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0009 (+95m)",
       "evidence_ids": [
         "EV001"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Calculated revenue for 0 orders (total=0.00)",
+      "timestamp": "2026-12-25T15:31:36Z",
+      "event": "Hub congestion at HUB-BLR-SORT delayed SHP-E64736-0011 (+95m)",
       "evidence_ids": [
         "EV002"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Stored 0 processed orders into orders.db",
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Transform stage errors (100): Order ORD-00001: Column customer_region not found",
       "evidence_ids": [
         "EV003"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Stage transform: latency=250.04ms, error_rate=1.0, delayed=0",
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Calculated revenue for 0 orders (total=0.00)",
       "evidence_ids": [
         "EV004"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0",
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Stored 0 processed orders into orders.db",
       "evidence_ids": [
         "EV005"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
-      "event": "Stage store: latency=201.47ms, error_rate=1.0, delayed=0",
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Stage transform: latency=250.03ms, error_rate=1.0, delayed=0",
       "evidence_ids": [
         "EV006"
       ]
     },
     {
-      "timestamp": "2026-12-24T09:54:11Z",
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Stage calculate_revenue: latency=180.0ms, error_rate=1.0, delayed=0",
+      "evidence_ids": [
+        "EV007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T15:34:06Z",
+      "event": "Stage store: latency=209.92ms, error_rate=1.0, delayed=0",
+      "evidence_ids": [
+        "EV008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T15:34:06Z",
       "event": "{\"pipeline\": \"revenue_pipeline\", \"services\": {\"order-ingestion\": [\"orders-upstream-feed\"], \"order-transformer\": [\"order-validator\", \"tax-enrichment-client\"], \"order-validator\": [\"order-ingestion\"], \"revenue-calculator\": [\"order-transformer\"], \"sqlite-order-writer\": [\"revenue-calculator\", \"orders.db\"]}}",
       "evidence_ids": [
-        "EV009"
+        "EV011"
       ]
     }
   ],
@@ -316,8 +259,7 @@
     "Inspect affected hub capacity, vehicle assignment, or upstream API health."
   ],
   "missing_information": [
-    "Real-time carrier GPS telemetry",
-    "Upstream service trace spans"
+    "Direct supporting log and metric evidence"
   ],
   "validation": {
     "is_valid": true,

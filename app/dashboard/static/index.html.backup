@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incident Intelligence Command Center | SHAASTRA 2027</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">IC</div>
+      <div>
+        <h1>Incident Intelligence Command Center</h1>
+        <p class="subtitle">SHAASTRA 2027 &bull; Real-Time Order Streaming, Logistics Monitoring &amp; AI Observability</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="meta-pill">
+        <span class="meta-label">ORDER STREAM</span>
+        <span id="hdr-order-status" class="mono">STOPPED</span>
+      </div>
+      <div class="meta-pill">
+        <span class="meta-label">LOGISTICS</span>
+        <span id="hdr-logistics-status" class="mono">IDLE</span>
+      </div>
+      <div class="meta-pill">
+        <span class="meta-label">LAST UPDATE</span>
+        <span id="last-event-ts" class="mono">—</span>
+      </div>
+      <div id="sse-badge" class="sse-badge disconnected">
+        <span class="dot"></span>
+        <span id="sse-status-text">DISCONNECTED</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs (6 Pages) -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">1. Command Center</button>
+      <button class="tab" data-tab="orders">2. Real-Time Order Stream</button>
+      <button class="tab" data-tab="logistics">3. Logistics Monitoring</button>
+      <button class="tab" data-tab="performance">4. Performance &amp; Data Quality</button>
+      <button class="tab" data-tab="incidents">5. Incident Management</button>
+      <button class="tab" data-tab="faults">6. Fault Injection Center</button>
+    </nav>
+
+    <!-- PAGE 1: COMMAND CENTER / OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div id="overall-health-banner" class="health-banner stopped">
+        <div>
+          <div class="health-title">SYSTEM HEALTH: <span id="overall-health-text">STOPPED</span></div>
+          <div id="overall-health-desc" class="health-desc">Both pipelines are currently stopped. Start the Order Stream or Logistics Simulation to observe live activity.</div>
+        </div>
+        <div class="health-meta">
+          <span id="cc-source-badge" class="tag">local_synthetic_demo</span>
+          <span id="cc-last-updated" class="mono" style="font-size:0.75rem;color:#9CA3AF">Updated: —</span>
+        </div>
+      </div>
+
+      <div id="cc-error-alert" class="panel" style="display:none; border-left: 5px solid #F52F78;">
+        <div class="panel-header">
+          <h2>Active Fault &amp; Live Errors</h2>
+          <span id="cc-active-fault-badge" class="tag ERROR">FAULT ACTIVE</span>
+        </div>
+        <div id="cc-error-list" class="stack"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Order Streaming Pipeline Summary</h2>
+          <span class="tag" title="Live or persisted counts from the continuous Order & Revenue pipeline">ORDER PIPELINE (orders.db)</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" title="Total order events received by ingestion"><span class="kpi-label">Events Received</span><span id="cc-ord-received" class="kpi-value">0</span><span class="kpi-hint">Total incoming events</span></div>
+          <div class="kpi-card" title="Order events that passed schema validation"><span class="kpi-label">Events Validated</span><span id="cc-ord-validated" class="kpi-value">0</span><span class="kpi-hint">Passed schema check</span></div>
+          <div class="kpi-card" title="Order events processed and stored in SQLite"><span class="kpi-label">Events Processed</span><span id="cc-ord-processed" class="kpi-value success">0</span><span class="kpi-hint">Stored successfully</span></div>
+          <div class="kpi-card" title="Events rejected due to invalid data or missing fields"><span class="kpi-label">Events Rejected</span><span id="cc-ord-rejected" class="kpi-value highlight">0</span><span class="kpi-hint">Validation failures</span></div>
+          <div class="kpi-card" title="Events that failed during transform or database storage"><span class="kpi-label">Events Failed</span><span id="cc-ord-failed" class="kpi-value accent">0</span><span class="kpi-hint">Processing/DB errors</span></div>
+          <div class="kpi-card" title="Total revenue calculated from persisted valid orders"><span class="kpi-label">Total Revenue</span><span id="cc-ord-revenue" class="kpi-value success">$0.00</span><span class="kpi-hint">Persisted order revenue</span></div>
+          <div class="kpi-card" title="Average end-to-end processing time per order event"><span class="kpi-label">Avg Latency</span><span id="cc-ord-latency" class="kpi-value">0.0 ms</span><span class="kpi-hint">Processing duration</span></div>
+          <div class="kpi-card" title="Current live event rate (0 /s when stopped)"><span class="kpi-label">Current Rate</span><span id="cc-ord-rate" class="kpi-value">0.0 /s</span><span class="kpi-hint">Live events/second</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Logistics Pipeline Summary</h2>
+          <span class="tag" title="Shipment counts from logistics.db">LOGISTICS PIPELINE (logistics.db)</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span class="kpi-label">Total Shipments</span><span id="kpi-total" class="kpi-value">0</span><span class="kpi-hint">Historical total</span></div>
+          <div class="kpi-card"><span class="kpi-label">Active Shipments</span><span id="kpi-transit" class="kpi-value">0</span><span class="kpi-hint">Currently in transit</span></div>
+          <div class="kpi-card"><span class="kpi-label">Delivered</span><span id="kpi-delivered" class="kpi-value success">0</span><span class="kpi-hint">Completed deliveries</span></div>
+          <div class="kpi-card"><span class="kpi-label">Failed / Delayed</span><span id="kpi-risk" class="kpi-value accent">0</span><span class="kpi-hint">Delayed or exception</span></div>
+          <div class="kpi-card"><span class="kpi-label">Active Incidents</span><span id="kpi-incidents" class="kpi-value accent">0</span><span class="kpi-hint">Open logistics incidents</span></div>
+          <div class="kpi-card"><span class="kpi-label">Current Throughput</span><span id="kpi-throughput" class="kpi-value">0.0 /s</span><span class="kpi-hint">0 /s when IDLE</span></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Component Health Status</h2>
+            <span class="tag">INDEPENDENT CHECKS</span>
+          </div>
+          <div id="component-health-grid" class="health-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Recent Incidents</h2>
+            <span class="tag">ORDER + LOGISTICS</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Incident ID</th>
+                  <th>Pipeline</th>
+                  <th>Severity</th>
+                  <th>Domain</th>
+                  <th>Investigation</th>
+                </tr>
+              </thead>
+              <tbody id="cc-recent-incidents-tbody">
+                <tr><td colspan="5" class="empty-state">No incidents detected.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: REAL-TIME ORDER STREAMING -->
+    <section id="tab-orders" class="tab-panel">
+      <section class="panel control-bar">
+        <div class="control-group compact">
+          <label for="ord-rate-input">Events / Sec</label>
+          <input id="ord-rate-input" type="number" min="0.5" max="10" step="0.5" value="1.0" />
+        </div>
+        <div class="control-group">
+          <label for="ord-fault-select">Initial Fault Mode</label>
+          <select id="ord-fault-select">
+            <option value="none">none (Normal Operations)</option>
+            <option value="missing_column">missing_column</option>
+            <option value="invalid_input">invalid_input</option>
+            <option value="slow_processing">slow_processing</option>
+            <option value="api_timeout">api_timeout</option>
+            <option value="db_connection_failure">db_connection_failure</option>
+          </select>
+        </div>
+        <div class="control-actions">
+          <button id="btn-ord-start" class="btn btn-primary">Start Order Stream</button>
+          <button id="btn-ord-stop" class="btn btn-danger" disabled>Stop Order Stream</button>
+        </div>
+        <div id="ord-control-feedback" class="control-feedback">Order stream stopped.</div>
+      </section>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>OpenTelemetry Order Metrics (Live Snapshot)</h2>
+          <span id="ord-source-tag" class="tag">local_synthetic_demo</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span class="kpi-label">events_received_total</span><span id="m-received" class="kpi-value">0</span><span class="kpi-hint">Cumulative received</span></div>
+          <div class="kpi-card"><span class="kpi-label">events_validated_total</span><span id="m-validated" class="kpi-value">0</span><span class="kpi-hint">Passed validation</span></div>
+          <div class="kpi-card"><span class="kpi-label">events_processed_total</span><span id="m-processed" class="kpi-value success">0</span><span class="kpi-hint">Stored in orders.db</span></div>
+          <div class="kpi-card"><span class="kpi-label">events_rejected_total</span><span id="m-rejected" class="kpi-value highlight">0</span><span class="kpi-hint">Invalid schema/data</span></div>
+          <div class="kpi-card"><span class="kpi-label">events_failed_total</span><span id="m-failed" class="kpi-value accent">0</span><span class="kpi-hint">Runtime/DB failures</span></div>
+          <div class="kpi-card"><span class="kpi-label">processing_duration_ms</span><span id="m-latency" class="kpi-value">0.0 ms</span><span class="kpi-hint">Latest event latency</span></div>
+          <div class="kpi-card"><span class="kpi-label">pipeline_running</span><span id="m-running" class="kpi-value">0</span><span class="kpi-hint">1=Running, 0=Stopped</span></div>
+          <div class="kpi-card"><span class="kpi-label">source_connected</span><span id="m-connected" class="kpi-value">0</span><span class="kpi-hint">1=Connected, 0=Off</span></div>
+          <div class="kpi-card"><span class="kpi-label">Historical Revenue</span><span id="m-hist-rev" class="kpi-value success">$0.00</span><span class="kpi-hint">All persisted orders</span></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Latest Processed Orders (orders.db)</h2>
+            <span class="tag">PERSISTED SQLITE</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Order ID</th><th>Product</th><th>Region</th><th>Qty</th><th>Total</th><th>Timestamp</th></tr>
+              </thead>
+              <tbody id="recent-orders-tbody">
+                <tr><td colspan="6" class="empty-state">No processed orders yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Latest Rejected &amp; Failed Events</h2>
+            <span class="tag">DATA QUALITY &amp; ERRORS</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Stage</th><th>Status</th><th>Fault</th><th>Error Message</th></tr>
+              </thead>
+              <tbody id="recent-rejections-tbody">
+                <tr><td colspan="4" class="empty-state">No rejections or failures recorded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: LOGISTICS MONITORING (Preserved) -->
+    <section id="tab-logistics" class="tab-panel">
+      <section class="panel control-bar">
+        <div class="control-group">
+          <label for="scenario-select">Logistics Scenario</label>
+          <select id="scenario-select">
+            <option value="NORMAL_OPERATIONS">NORMAL_OPERATIONS</option>
+            <option value="HUB_CONGESTION">HUB_CONGESTION (Bengaluru Sorting)</option>
+            <option value="VEHICLE_BREAKDOWN">VEHICLE_BREAKDOWN (VEH-101)</option>
+            <option value="API_OUTAGE">API_OUTAGE (Customs/Routing 504)</option>
+            <option value="DEMAND_SPIKE">DEMAND_SPIKE (+50% Volume)</option>
+            <option value="INVALID_SHIPMENT_DATA">INVALID_SHIPMENT_DATA</option>
+            <option value="ROUTE_DELAY">ROUTE_DELAY (Weather Corridor)</option>
+          </select>
+        </div>
+        <div class="control-group compact">
+          <label for="shipment-count-input">Shipments</label>
+          <input id="shipment-count-input" type="number" min="5" max="200" value="25" />
+        </div>
+        <div class="control-group compact">
+          <label for="speed-select">Speed</label>
+          <select id="speed-select">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+            <option value="5">5.0x</option>
+          </select>
+        </div>
+        <div class="control-actions">
+          <button id="btn-start" class="btn btn-primary">Start</button>
+          <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
+          <button id="btn-resume" class="btn btn-secondary" disabled>Resume</button>
+          <button id="btn-stop" class="btn btn-danger" disabled>Stop</button>
+        </div>
+        <div id="control-feedback" class="control-feedback">Ready.</div>
+      </section>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Logistics Pipeline Stages</h2>
+          <span id="obs-stage-badge" class="tag">IDLE</span>
+        </div>
+        <div class="pipeline-track" id="pipeline-stages"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Simulated Logistics Network Topology</h2>
+          <span class="tag">SIMULATED POSITIONS &bull; NOT REAL GPS</span>
+        </div>
+        <svg id="logistics-map" viewBox="0 0 900 320" class="network-map"></svg>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Shipment Explorer</h2>
+            <select id="shipment-status-filter">
+              <option value="ALL">ALL STATUSES</option>
+              <option value="CREATED">CREATED</option>
+              <option value="IN_TRANSIT">IN_TRANSIT</option>
+              <option value="SORTING">SORTING</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="DELAYED">DELAYED</option>
+              <option value="EXCEPTION">EXCEPTION</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Shipment ID</th><th>Origin &rarr; Dest</th><th>Current Hub</th><th>Status</th><th>Delay</th></tr>
+              </thead>
+              <tbody id="shipments-tbody">
+                <tr><td colspan="5" class="empty-state">No shipments yet. Start a simulation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Shipment Event Timeline</h2>
+            <span id="selected-shipment-id" class="tag">SELECT A SHIPMENT</span>
+          </div>
+          <div id="shipment-timeline" class="timeline-list">
+            <div class="empty-state">Click any shipment row to inspect its 6-step lifecycle events.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Logistics Event Logs</h2>
+          <select id="log-level-filter">
+            <option value="ALL">ALL LEVELS</option>
+            <option value="INFO">INFO</option>
+            <option value="WARNING">WARNING</option>
+            <option value="ERROR">ERROR</option>
+          </select>
+        </div>
+        <div id="log-terminal" class="log-terminal"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: PERFORMANCE & DATA QUALITY -->
+    <section id="tab-performance" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Performance &amp; Data Quality Charts</h2>
+          <span class="tag">LATEST + AVG + MAX &bull; REAL EXECUTION DATA</span>
+        </div>
+        <div class="charts-grid-wide">
+          <div class="chart-card"><div class="chart-top"><h3>1. Order Event Throughput (events/s)</h3><span id="stat-throughput" class="mono chart-stat">Latest: 0.0 /s</span></div><canvas id="chart-ord-throughput" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>2. Order Processing Latency (ms)</h3><span id="stat-ord-latency" class="mono chart-stat">Latest: 0.0 ms</span></div><canvas id="chart-ord-latency" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>3. Logistics Database Latency (ms)</h3><span id="stat-db-latency" class="mono chart-stat">Latest: 0.0 ms</span></div><canvas id="chart-db-latency" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>4. Order Failure Rate (%)</h3><span id="stat-error-rate" class="mono chart-stat">Latest: 0.0%</span></div><canvas id="chart-error-rate" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>5. Validation Rejection Rate (%)</h3><span id="stat-rejection-rate" class="mono chart-stat">Latest: 0.0%</span></div><canvas id="chart-rejection-rate" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>6. Cumulative Stream Revenue ($)</h3><span id="stat-revenue" class="mono chart-stat">Latest: $0.00</span></div><canvas id="chart-revenue" height="140"></canvas></div>
+          <div class="chart-card"><div class="chart-top"><h3>7. Received vs Processed (per window)</h3><span id="stat-rec-proc" class="mono chart-stat">Latest: 0 / 0</span></div><canvas id="chart-rec-proc" height="140"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: INCIDENT MANAGEMENT -->
+    <section id="tab-incidents" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Central Incident Management</h2>
+          <span class="tag">PERSON 2 INVESTIGATION &amp; PERSON 3 VERIFICATION</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Incident ID</th>
+                <th>Pipeline</th>
+                <th>Severity</th>
+                <th>Domain</th>
+                <th>First Detected</th>
+                <th>Evidence</th>
+                <th>Investigation</th>
+                <th>Confidence</th>
+                <th>Verification</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody">
+              <tr><td colspan="10" class="empty-state">No incidents recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Incident Detail &amp; AI Investigation</h2>
+            <span id="inv-mode-badge" class="tag">SELECT INCIDENT</span>
+          </div>
+          <div id="investigation-panel" class="stack">
+            <div class="empty-state">Click "Investigate" on any incident to run Person 2's InvestigationAgent and Person 3's verification.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Operational Impact &amp; What-If Recovery</h2>
+            <span class="tag">LOGISTICS IMPACT PROJECTION</span>
+          </div>
+          <div id="impact-panel" class="stack">
+            <div class="empty-state">Impact projections appear here when investigating a logistics incident.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: FAULT INJECTION CONTROL CENTER -->
+    <section id="tab-faults" class="tab-panel">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Order Pipeline Fault Injection</h2>
+            <span id="fi-ord-badge" class="tag">ACTIVE: NONE</span>
+          </div>
+          <p class="subtitle" style="margin-bottom:12px">Affects only the continuous Order &amp; Revenue streaming pipeline. Confirmation required.</p>
+          <div class="fault-buttons">
+            <button class="btn btn-secondary" onclick="triggerOrderFault('missing_column')">missing_column</button>
+            <button class="btn btn-secondary" onclick="triggerOrderFault('invalid_input')">invalid_input</button>
+            <button class="btn btn-secondary" onclick="triggerOrderFault('slow_processing')">slow_processing</button>
+            <button class="btn btn-secondary" onclick="triggerOrderFault('api_timeout')">api_timeout</button>
+            <button class="btn btn-secondary" onclick="triggerOrderFault('db_connection_failure')">db_connection_failure</button>
+            <button class="btn btn-primary" onclick="triggerOrderFault('none')">Reset to Normal</button>
+          </div>
+          <div id="fi-ord-status" class="info-box" style="margin-top:14px">
+            <h4>Order Fault Telemetry</h4>
+            <div>Active Fault: <strong>none</strong></div>
+            <div>Fault Window: —</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Logistics Pipeline Fault Injection</h2>
+            <span id="fi-log-badge" class="tag">IDLE</span>
+          </div>
+          <p class="subtitle" style="margin-bottom:12px">Starts a controlled Logistics Simulation run with the selected fault scenario. Confirmation required.</p>
+          <div class="fault-buttons">
+            <button class="btn btn-secondary" onclick="triggerLogisticsFault('HUB_CONGESTION')">HUB_CONGESTION</button>
+            <button class="btn btn-secondary" onclick="triggerLogisticsFault('API_OUTAGE')">API_OUTAGE</button>
+            <button class="btn btn-secondary" onclick="triggerLogisticsFault('INVALID_SHIPMENT_DATA')">INVALID_SHIPMENT_DATA</button>
+            <button class="btn btn-secondary" onclick="triggerLogisticsFault('VEHICLE_BREAKDOWN')">VEHICLE_BREAKDOWN</button>
+            <button class="btn btn-secondary" onclick="triggerLogisticsFault('ROUTE_DELAY')">ROUTE_DELAY</button>
+            <button class="btn btn-danger" onclick="fetch('/api/simulation/stop', {method:'POST'})">Stop Logistics Sim</button>
+          </div>
+          <div id="fi-log-status" class="info-box" style="margin-top:14px">
+            <h4>Logistics Fault Status</h4>
+            <div>Status: <strong>IDLE</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

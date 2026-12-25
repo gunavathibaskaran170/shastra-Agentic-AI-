@@ -1,6 +1,6 @@
 {
   "pipeline": "revenue_pipeline",
-  "generated_at": "2026-12-24T09:54:11Z",
+  "generated_at": "2026-12-25T15:34:06Z",
   "excluded_fault_records": 0,
   "stages": {
     "ingest": {
@@ -23,21 +23,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.1218,
-        "std": 0.0002,
-        "median": 0.1217,
+        "mean": 0.1211,
+        "std": 0.0003,
+        "median": 0.121,
         "mad": 0.0001,
-        "min": 0.1216,
-        "max": 0.122,
+        "min": 0.1209,
+        "max": 0.1216,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 121.76,
-        "std": 0.1577,
-        "median": 121.65,
-        "mad": 0.04,
-        "min": 121.61,
-        "max": 121.99,
+        "mean": 121.104,
+        "std": 0.2734,
+        "median": 120.99,
+        "mad": 0.07,
+        "min": 120.91,
+        "max": 121.64,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -50,12 +50,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 821.278,
-        "std": 1.0703,
-        "median": 822.03,
-        "mad": 0.27,
-        "min": 819.71,
-        "max": 822.3,
+        "mean": 825.73,
+        "std": 1.8689,
+        "median": 826.49,
+        "mad": 0.53,
+        "min": 822.07,
+        "max": 827.05,
         "count": 5
       },
       "failed_orders": {
@@ -97,12 +97,12 @@
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 150.098,
-        "std": 0.0098,
-        "median": 150.09,
+        "mean": 150.072,
+        "std": 0.0349,
+        "median": 150.05,
         "mad": 0.0,
-        "min": 150.09,
-        "max": 150.11,
+        "min": 150.05,
+        "max": 150.14,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -115,12 +115,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 666.236,
-        "std": 0.0403,
-        "median": 666.25,
-        "mad": 0.04,
-        "min": 666.18,
-        "max": 666.29,
+        "mean": 666.346,
+        "std": 0.1443,
+        "median": 666.43,
+        "mad": 0.0,
+        "min": 666.06,
+        "max": 666.43,
         "count": 5
       },
       "failed_orders": {
@@ -153,21 +153,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.2501,
+        "mean": 0.25,
         "std": 0.0,
-        "median": 0.2501,
+        "median": 0.25,
         "mad": 0.0,
-        "min": 0.2501,
+        "min": 0.25,
         "max": 0.2501,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 250.078,
-        "std": 0.0172,
-        "median": 250.07,
-        "mad": 0.01,
-        "min": 250.06,
-        "max": 250.11,
+        "mean": 250.062,
+        "std": 0.0271,
+        "median": 250.04,
+        "mad": 0.0,
+        "min": 250.04,
+        "max": 250.1,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -180,12 +180,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 399.876,
-        "std": 0.0301,
-        "median": 399.89,
-        "mad": 0.01,
-        "min": 399.82,
-        "max": 399.9,
+        "mean": 399.896,
+        "std": 0.0418,
+        "median": 399.93,
+        "mad": 0.0,
+        "min": 399.84,
+        "max": 399.93,
         "count": 5
       },
       "failed_orders": {
@@ -218,21 +218,21 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.1803,
+        "mean": 0.1802,
         "std": 0.0,
-        "median": 0.1803,
+        "median": 0.1802,
         "mad": 0.0,
-        "min": 0.1803,
-        "max": 0.1804,
+        "min": 0.1802,
+        "max": 0.1802,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 180.326,
-        "std": 0.0326,
-        "median": 180.31,
+        "mean": 180.2,
+        "std": 0.0283,
+        "median": 180.19,
         "mad": 0.02,
-        "min": 180.29,
-        "max": 180.37,
+        "min": 180.17,
+        "max": 180.25,
         "count": 5
       },
       "database_write_latency_ms": {
@@ -245,12 +245,12 @@
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 554.558,
-        "std": 0.0947,
-        "median": 554.6,
-        "mad": 0.06,
-        "min": 554.43,
-        "max": 554.66,
+        "mean": 554.948,
+        "std": 0.0826,
+        "median": 554.98,
+        "mad": 0.04,
+        "min": 554.8,
+        "max": 555.02,
         "count": 5
       },
       "failed_orders": {
@@ -283,39 +283,39 @@
         "count": 5
       },
       "duration_seconds": {
-        "mean": 0.2105,
-        "std": 0.0068,
-        "median": 0.2071,
-        "mad": 0.0004,
-        "min": 0.2067,
-        "max": 0.2242,
+        "mean": 0.2116,
+        "std": 0.0017,
+        "median": 0.2127,
+        "mad": 0.0005,
+        "min": 0.2092,
+        "max": 0.2132,
         "count": 5
       },
       "processing_latency_ms": {
-        "mean": 210.54,
-        "std": 6.8212,
-        "median": 207.13,
-        "mad": 0.45,
-        "min": 206.68,
-        "max": 224.16,
+        "mean": 211.554,
+        "std": 1.6987,
+        "median": 212.69,
+        "mad": 0.53,
+        "min": 209.17,
+        "max": 213.22,
         "count": 5
       },
       "database_write_latency_ms": {
-        "mean": 210.54,
-        "std": 6.8212,
-        "median": 207.13,
-        "mad": 0.45,
-        "min": 206.68,
-        "max": 224.16,
+        "mean": 211.554,
+        "std": 1.6987,
+        "median": 212.69,
+        "mad": 0.53,
+        "min": 209.17,
+        "max": 213.22,
         "count": 5
       },
       "pipeline_throughput": {
-        "mean": 475.448,
-        "std": 14.6972,
-        "median": 482.8,
-        "mad": 1.04,
-        "min": 446.11,
-        "max": 483.84,
+        "mean": 472.72,
+        "std": 3.8091,
+        "median": 470.16,
+        "mad": 1.17,
+        "min": 468.99,
+        "max": 478.08,
         "count": 5
       },
       "failed_orders": {

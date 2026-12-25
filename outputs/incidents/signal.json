@@ -1,26 +1,26 @@
 {
   "schema_version": "1.0",
-  "incident_id": "INC-2026-001",
-  "timestamp": "2026-12-24T09:54:11Z",
+  "incident_id": "INC-2026-FE161D",
+  "timestamp": "2026-12-25T15:36:07Z",
   "status": "OPEN",
   "source": "monitoring",
   "pipeline": "revenue_pipeline",
-  "stage": "transform",
-  "pipeline_stage": "TRANSFORMATION",
+  "stage": "validate",
+  "pipeline_stage": "VALIDATION",
   "signal_type": "anomaly",
   "anomaly_type": "THROUGHPUT_DROP",
   "severity_hint": "CRITICAL",
-  "description": "Stage 'transform' processed 0 rows, below baseline 100.0 (threshold=75.0).",
+  "description": "Stage 'validate' processed 0 rows, below baseline 5.0 (threshold=0.0).",
   "affected_metric": "rows_processed",
   "observed_value": 0,
-  "baseline_value": 100.0,
-  "threshold": 75.0,
-  "fault_type": "MISSING_COLUMN",
+  "baseline_value": 5.0,
+  "threshold": 0.0,
+  "fault_type": "UNEXPECTED_INPUT",
   "observations": [
     {
       "metric": "rows_processed",
       "observed_value": 0,
-      "expected_value": 100.0
+      "expected_value": 5.0
     },
     {
       "metric": "error_rate",
@@ -28,19 +28,19 @@
       "expected_value": 0.0
     },
     {
-      "metric": "calculate_revenue.rows_processed",
+      "metric": "transform.rows_processed",
       "observed_value": 0,
-      "expected_value": 100.0
+      "expected_value": 5.0
     },
     {
-      "metric": "calculate_revenue.error_rate",
-      "observed_value": 1.0,
-      "expected_value": 0.0
+      "metric": "calculate_revenue.rows_processed",
+      "observed_value": 0,
+      "expected_value": 5.0
     },
     {
       "metric": "store.rows_processed",
       "observed_value": 0,
-      "expected_value": 100.0
+      "expected_value": 5.0
     }
   ],
   "evidence": {
