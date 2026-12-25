@@ -124,7 +124,7 @@ class CommandCenterService:
                 "last_event_timestamp": in_proc.get("last_event_timestamp"),
                 "otlp_configured": bool(in_proc.get("otlp_configured", bool(config.OTEL_EXPORTER_OTLP_ENDPOINT))),
                 "otlp_last_error": in_proc.get("otlp_last_error"),
-                "recent_errors": [r["error_message"] for r in recent_rejections[:5]],
+                "recent_errors": in_proc.get("recent_errors") or [r["error_message"] for r in recent_rejections[:5]],
             }
         elif db_state is not None:
             is_alive = bool(db_state["running"]) and _is_recent_iso(db_state.get("updated_at"), max_age_seconds=12.0)

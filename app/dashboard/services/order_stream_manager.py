@@ -136,4 +136,5 @@ class OrderStreamManager:
             "last_event_timestamp": stats.last_event_timestamp,
             "otlp_configured": pipeline.telemetry.otlp_configured,
             "otlp_last_error": pipeline.telemetry.last_error,
+            "recent_errors": list(reversed(stats.recent_errors[-5:])),
         }

@@ -1,5 +1,5 @@
 {
-  "incident_id": "INC-2026-26F44E",
+  "incident_id": "INC-2026-47902A",
   "investigation_mode": "DETERMINISTIC_EVIDENCE_FALLBACK",
   "classification": {
     "failure_domain": "INFRASTRUCTURE",
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "timestamp": "2026-12-24T09:17:41Z",
+      "timestamp": "2026-12-24T09:37:55Z",
       "event": "{\"pipeline\": \"revenue_pipeline\", \"services\": {\"order-ingestion\": [\"orders-upstream-feed\"], \"order-transformer\": [\"order-validator\", \"tax-enrichment-client\"], \"order-validator\": [\"order-ingestion\"], \"revenue-calculator\": [\"order-transformer\"], \"sqlite-order-writer\": [\"revenue-calculator\", \"orders.db\"]}}",
       "evidence_ids": [
         "EV011"

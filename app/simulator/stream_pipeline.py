@@ -200,6 +200,9 @@ class ContinuousOrderPipeline:
         with self._lock:
             self._fault_type = normalized
             self._stats.active_fault = normalized
+            if normalized == "none":
+                self._recent_errors.clear()
+        self._persist_stream_state()
 
     def get_stats(self) -> StreamStats:
         """Return a snapshot of current streaming statistics."""
@@ -632,6 +635,8 @@ class ContinuousOrderPipeline:
                 if len(window_outcomes) >= self.window_size:
                     self._evaluate_window(window_outcomes, fault_type=active_fault)
                     window_outcomes.clear()
+                elif outcome["status"] != "PROCESSED":
+                    self._persist_stream_state(outcomes=[outcome], avg_dur_ms=outcome["duration_ms"])
 
                 self._poll_control_commands()
                 if self._stop_event.is_set():

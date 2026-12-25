@@ -1,25 +1,25 @@
 {
   "schema_version": "1.0",
-  "incident_id": "INC-2026-9043FC",
-  "timestamp": "2026-12-24T09:23:36Z",
+  "incident_id": "INC-2026-1E96E1",
+  "timestamp": "2026-12-24T10:33:33Z",
   "status": "OPEN",
   "source": "monitoring",
   "pipeline": "revenue_pipeline",
-  "stage": "validate",
-  "pipeline_stage": "VALIDATION",
+  "stage": "transform",
+  "pipeline_stage": "TRANSFORMATION",
   "signal_type": "anomaly",
   "anomaly_type": "ERROR_RATE_SPIKE",
   "severity_hint": "HIGH",
-  "description": "Stage 'validate' error_rate=0.6 exceeded threshold=0.15 (baseline=0.0).",
+  "description": "Stage 'transform' error_rate=0.2 exceeded threshold=0.15 (baseline=0.0).",
   "affected_metric": "error_rate",
-  "observed_value": 0.6,
+  "observed_value": 0.2,
   "baseline_value": 0.0,
   "threshold": 0.15,
-  "fault_type": "SLOW_PROCESSING",
+  "fault_type": "UNKNOWN",
   "observations": [
     {
       "metric": "error_rate",
-      "observed_value": 0.6,
+      "observed_value": 0.2,
       "expected_value": 0.0
     }
   ],
