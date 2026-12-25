@@ -1,3 +1,4 @@
+
 """PERSON 3 MODULE: Evidence-weighted confidence scoring."""
 
 from __future__ import annotations
@@ -5,26 +6,52 @@ from __future__ import annotations
 from typing import Any
 
 
-def calculate_confidence(diagnosis: dict[str, Any], evidence: list[dict[str, Any]]) -> int:
-    """Compute evidence-weighted confidence score (0-100) without overclaiming."""
+def calculate_confidence(
+    diagnosis: dict[str, Any],
+    evidence: list[dict[str, Any]],
+) -> int:
+    """Calculate a confidence score between 0 and 100."""
+
     root_cause = diagnosis.get("root_cause", {})
-    cited_ids = set(root_cause.get("evidence_ids", []))
-    if not cited_ids:
+    status = root_cause.get("status", "UNKNOWN")
+
+    if status == "UNKNOWN":
         return 0
 
-    retrieved_map = {e["evidence_id"]: e for e in evidence if e.get("retrieved")}
-    valid_cited = [retrieved_map[eid] for eid in cited_ids if eid in retrieved_map]
-    if not valid_cited:
-        return 0
+    valid_evidence_ids = {
+        item.get("evidence_id")
+        for item in evidence
+        if isinstance(item, dict)
+        and item.get("retrieved") is True
+        and isinstance(item.get("evidence_id"), str)
+    }
 
-    distinct_sources = {e["source_type"] for e in valid_cited}
-    score = 35 + min(30, len(valid_cited) * 8) + min(25, len(distinct_sources) * 12)
+    supporting_ids = set(root_cause.get("evidence_ids", []))
+    supporting_count = len(supporting_ids & valid_evidence_ids)
 
-    # Penalize if contradicting evidence exists on the top hypothesis
-    contradicting_count = sum(
-        len(h.get("contradicting_evidence", []))
-        for h in diagnosis.get("hypotheses", [])
-        if h.get("status") == "SUPPORTED"
+    selected_claim = root_cause.get("claim")
+    selected_hypothesis = next(
+        (
+            hypothesis
+            for hypothesis in diagnosis.get("hypotheses", [])
+            if hypothesis.get("claim") == selected_claim
+        ),
+        {},
     )
-    score -= contradicting_count * 15
-    return max(10, min(92, score))
+
+    contradicting_ids = set(
+        selected_hypothesis.get("contradicting_evidence_ids", [])
+    )
+    contradicting_count = len(
+        contradicting_ids & valid_evidence_ids
+    )
+
+    if supporting_count == 0:
+        return 0
+
+    score = 50 + (15 * supporting_count) - (20 * contradicting_count)
+
+    if status == "PROVISIONAL":
+        score = min(score, 85)
+
+    return max(0, min(100, score))
