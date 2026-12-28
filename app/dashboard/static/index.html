@@ -6,47 +6,127 @@
   <title>Incident Intelligence Command Center | SHAASTRA 2027</title>
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("ic-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">IC</div>
-      <div>
-        <h1>Incident Intelligence Command Center</h1>
-        <p class="subtitle">SHAASTRA 2027 &bull; Real-Time Order Streaming, Logistics Monitoring &amp; AI Observability</p>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark">IC</div>
+        <div class="sidebar-brand-text">
+          <div class="sidebar-title">Sentinel AI</div>
+          <div class="sidebar-subtitle">Command Center</div>
+        </div>
+        <button id="sidebar-collapse" class="sidebar-collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">&#9776;</button>
       </div>
-    </div>
-    <div class="topbar-right">
-      <div class="meta-pill">
-        <span class="meta-label">ORDER STREAM</span>
-        <span id="hdr-order-status" class="mono">STOPPED</span>
-      </div>
-      <div class="meta-pill">
-        <span class="meta-label">LOGISTICS</span>
-        <span id="hdr-logistics-status" class="mono">IDLE</span>
-      </div>
-      <div class="meta-pill">
-        <span class="meta-label">LAST UPDATE</span>
-        <span id="last-event-ts" class="mono">—</span>
-      </div>
-      <div id="sse-badge" class="sse-badge disconnected">
-        <span class="dot"></span>
-        <span id="sse-status-text">DISCONNECTED</span>
-      </div>
-    </div>
-  </header>
 
-  <main class="container">
-    <!-- Navigation Tabs (6 Pages) -->
-    <nav class="tabs">
-      <button class="tab active" data-tab="overview">1. Command Center</button>
-      <button class="tab" data-tab="orders">2. Real-Time Order Stream</button>
-      <button class="tab" data-tab="logistics">3. Logistics Monitoring</button>
-      <button class="tab" data-tab="performance">4. Performance &amp; Data Quality</button>
-      <button class="tab" data-tab="incidents">5. Incident Management</button>
-      <button class="tab" data-tab="faults">6. Fault Injection Center</button>
-      <button class="tab" data-tab="remediation">7. Impact &amp; Remediation Center</button>
-    </nav>
+      <nav class="tabs sidebar-nav" aria-label="Sections">
+        <button class="tab active" data-tab="overview" title="1. Command Center">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span class="nav-label">Command Center</span>
+        </button>
+        <button class="tab" data-tab="orders" title="2. Real-Time Order Stream">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span class="nav-label">Order Stream</span>
+        </button>
+        <button class="tab" data-tab="logistics" title="3. Logistics Monitoring">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path>
+            <path d="M15 18H9"></path>
+            <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path>
+            <circle cx="17" cy="18" r="2"></circle>
+            <circle cx="7" cy="18" r="2"></circle>
+          </svg>
+          <span class="nav-label">Logistics Monitor</span>
+        </button>
+        <button class="tab" data-tab="performance" title="4. Performance &amp; Data Quality">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18"></path>
+            <path d="M18 17V9"></path>
+            <path d="M13 17V5"></path>
+            <path d="M8 17v-3"></path>
+          </svg>
+          <span class="nav-label">Performance &amp; Quality</span>
+        </button>
+        <button class="tab" data-tab="incidents" title="5. Incident Management">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <span class="nav-label">Incidents</span>
+        </button>
+        <button class="tab" data-tab="faults" title="6. Fault Injection Center">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span class="nav-label">Fault Injection</span>
+        </button>
+        <button class="tab" data-tab="remediation" title="7. Impact &amp; Remediation Center">
+          <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+          <span class="nav-label">Impact &amp; Remediation</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="sidebar-footer-text">SHAASTRA 2027 &bull; Level 2</span>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-mobile-toggle" class="sidebar-mobile-btn" type="button" aria-label="Open navigation menu">&#9776;</button>
+          <div>
+            <h1 id="active-page-title">Command Center</h1>
+            <p class="subtitle">Real-Time Order Streaming, Logistics Monitoring &amp; AI Observability</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div id="sse-badge" class="sse-badge disconnected">
+            <span class="dot"></span>
+            <span id="sse-status-text">DISCONNECTED</span>
+          </div>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+            <svg id="theme-icon-sun" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="container">
 
     <!-- PAGE 1: COMMAND CENTER / OVERVIEW -->
     <section id="tab-overview" class="tab-panel active">
@@ -583,7 +663,9 @@
         </div>
       </div>
     </section>
-  </main>
+      </main>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

@@ -36,17 +36,96 @@ const els = {
   ordFeedback: document.getElementById("ord-control-feedback"),
 };
 
-// Tab navigation
+// Tab & Left Sidebar navigation
+const pageTitles = {
+  overview: "Command Center",
+  orders: "Real-Time Order Stream",
+  logistics: "Logistics Monitoring",
+  performance: "Performance & Data Quality",
+  incidents: "Incident Management",
+  faults: "Fault Injection Center",
+  remediation: "Impact & Remediation Center",
+};
+
+const sidebarEl = document.getElementById("sidebar");
+const sidebarBackdropEl = document.getElementById("sidebar-backdrop");
+const activePageTitleEl = document.getElementById("active-page-title");
+
+function closeMobileSidebar() {
+  sidebarEl?.classList.remove("mobile-open");
+  sidebarBackdropEl?.classList.remove("mobile-open");
+}
+
+document.getElementById("sidebar-collapse")?.addEventListener("click", () => {
+  const collapsed = sidebarEl?.classList.toggle("collapsed");
+  try {
+    localStorage.setItem("ic-sidebar-collapsed", collapsed ? "1" : "0");
+  } catch (_) {}
+});
+
+try {
+  if (localStorage.getItem("ic-sidebar-collapsed") === "1") {
+    sidebarEl?.classList.add("collapsed");
+  }
+} catch (_) {}
+
+document.getElementById("sidebar-mobile-toggle")?.addEventListener("click", () => {
+  sidebarEl?.classList.toggle("mobile-open");
+  sidebarBackdropEl?.classList.toggle("mobile-open");
+});
+
+sidebarBackdropEl?.addEventListener("click", closeMobileSidebar);
+
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    if (activePageTitleEl) {
+      activePageTitleEl.textContent = pageTitles[btn.dataset.tab] || "Command Center";
+    }
+    closeMobileSidebar();
     if (btn.dataset.tab === "performance") renderAllCharts();
     if (btn.dataset.tab === "logistics") renderMap();
   });
 });
+
+// Dark / Light theme toggle (defaults to Dark, persisted in localStorage)
+(function initThemeToggle() {
+  const btn = document.getElementById("theme-toggle");
+  const sunIcon = document.getElementById("theme-icon-sun");
+  const moonIcon = document.getElementById("theme-icon-moon");
+  const applyTheme = (theme) => {
+    const isLight = theme === "light";
+    if (isLight) {
+      document.documentElement.setAttribute("data-theme", "light");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    if (btn) {
+      const nextLabel = isLight ? "Switch to dark theme" : "Switch to light theme";
+      btn.setAttribute("aria-label", nextLabel);
+      btn.setAttribute("title", nextLabel);
+    }
+    if (sunIcon) sunIcon.style.display = isLight ? "none" : "block";
+    if (moonIcon) moonIcon.style.display = isLight ? "block" : "none";
+  };
+
+  let saved = "dark";
+  try {
+    saved = localStorage.getItem("ic-theme") === "light" ? "light" : "dark";
+  } catch (_) {}
+  applyTheme(saved);
+
+  btn?.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    try {
+      localStorage.setItem("ic-theme", next);
+    } catch (_) {}
+    applyTheme(next);
+  });
+})();
 
 function setConnectionState(status) {
   els.sseBadge.className = `sse-badge ${status.toLowerCase()}`;
@@ -67,8 +146,8 @@ function renderCommandCenter(cc) {
   const ord = cc.order_pipeline || {};
   const log = cc.logistics_pipeline || {};
 
-  els.hdrOrderStatus.textContent = ord.status || "STOPPED";
-  els.hdrLogisticsStatus.textContent = log.status || "IDLE";
+  if (els.hdrOrderStatus) els.hdrOrderStatus.textContent = ord.status || "STOPPED";
+  if (els.hdrLogisticsStatus) els.hdrLogisticsStatus.textContent = log.status || "IDLE";
   document.getElementById("cc-last-updated").textContent = `Updated: ${cc.timestamp || "—"}`;
   document.getElementById("cc-source-badge").textContent = ord.source_label || "local_synthetic_demo";
 
@@ -113,7 +192,7 @@ function renderCommandCenter(cc) {
   document.getElementById("cc-ord-processed").textContent = ord.events_processed_total ?? 0;
   document.getElementById("cc-ord-rejected").textContent = ord.events_rejected_total ?? 0;
   document.getElementById("cc-ord-failed").textContent = ord.events_failed_total ?? 0;
-  document.getElementById("cc-ord-revenue").textContent = `$${Number(ord.historical_total_revenue || 0).toFixed(2)}`;
+  document.getElementById("cc-ord-revenue").textContent = `$${Number(ord.historical_total_revenue || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   document.getElementById("cc-ord-latency").textContent = `${Number(ord.avg_latency_ms || 0).toFixed(1)} ms`;
   document.getElementById("cc-ord-rate").textContent = `${Number(ord.current_throughput_eps || 0).toFixed(1)} /s`;
 
@@ -173,7 +252,7 @@ function renderOrderPage(ord) {
   document.getElementById("m-latency").textContent = `${Number(ord.processing_duration_ms || 0).toFixed(1)} ms`;
   document.getElementById("m-running").textContent = running ? "1" : "0";
   document.getElementById("m-connected").textContent = ord.source_connected ? "1" : "0";
-  document.getElementById("m-hist-rev").textContent = `$${Number(ord.historical_total_revenue || 0).toFixed(2)}`;
+  document.getElementById("m-hist-rev").textContent = `$${Number(ord.historical_total_revenue || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const ordTbody = document.getElementById("recent-orders-tbody");
   const orders = ord.recent_orders || [];
@@ -548,7 +627,7 @@ async function refreshAll() {
     syncRemediationIncidentSelect();
     renderLogs();
     renderAllCharts();
-    els.lastEventTs.textContent = cc.timestamp || new Date().toISOString();
+    if (els.lastEventTs) els.lastEventTs.textContent = cc.timestamp || new Date().toISOString();
   } finally {
     state.isRefreshing = false;
   }
@@ -561,7 +640,7 @@ function connectSSE() {
   es.addEventListener("connected", (e) => {
     setConnectionState("CONNECTED");
     const parsed = JSON.parse(e.data);
-    els.lastEventTs.textContent = parsed.timestamp;
+    if (els.lastEventTs) els.lastEventTs.textContent = parsed.timestamp;
     if (parsed.data?.status) updateSimButtons(parsed.data.status);
   });
 
