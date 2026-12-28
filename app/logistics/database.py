@@ -4,10 +4,24 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import config
+
+APPROVAL_STATUSES: tuple[str, ...] = ("PENDING_APPROVAL", "APPROVED", "REJECTED", "SENT_BACK")
+APPROVAL_ACTION_TO_STATUS: dict[str, str] = {
+    "APPROVE": "APPROVED",
+    "REJECT": "REJECTED",
+    "SEND_BACK": "SENT_BACK",
+}
+ALLOWED_APPROVAL_TRANSITIONS: dict[str, set[str]] = {
+    "PENDING_APPROVAL": {"APPROVE", "REJECT", "SEND_BACK"},
+    "SENT_BACK": {"APPROVE", "REJECT", "SEND_BACK"},
+    "APPROVED": {"REJECT", "SEND_BACK"},
+    "REJECTED": {"APPROVE", "SEND_BACK"},
+}
 
 LOGISTICS_DB_PATH: Path = config.RAW_DATA_DIR / "logistics.db"
 
@@ -227,3 +241,158 @@ def init_logistics_db(db_path: Path = LOGISTICS_DB_PATH) -> None:
             SEED_ROUTES,
         )
         conn.commit()
+    init_approval_tables(db_path)
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def init_approval_tables(db_path: Path = LOGISTICS_DB_PATH) -> None:
+    """Create persistent approval state and immutable audit trail tables."""
+    with get_connection(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS incident_approvals (
+                incident_id TEXT PRIMARY KEY,
+                approval_status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
+                reviewer TEXT,
+                decision_comment TEXT,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS approval_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                incident_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                previous_status TEXT NOT NULL,
+                new_status TEXT NOT NULL,
+                reviewer TEXT NOT NULL,
+                comment TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_approval_audit_incident
+                ON approval_audit_log(incident_id, id);
+            """
+        )
+        conn.commit()
+
+
+def get_incident_approval(
+    incident_id: str,
+    db_path: Path = LOGISTICS_DB_PATH,
+) -> dict[str, Any]:
+    """Return current approval state and immutable audit history for an incident."""
+    init_approval_tables(db_path)
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT incident_id, approval_status, reviewer, decision_comment, updated_at
+            FROM incident_approvals
+            WHERE incident_id = ?
+            """,
+            (incident_id,),
+        ).fetchone()
+        audit_rows = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT id, incident_id, action, previous_status, new_status, reviewer, comment, timestamp
+                FROM approval_audit_log
+                WHERE incident_id = ?
+                ORDER BY id DESC
+                """,
+                (incident_id,),
+            ).fetchall()
+        ]
+
+    if row is None:
+        return {
+            "incident_id": incident_id,
+            "approval_status": "PENDING_APPROVAL",
+            "reviewer": None,
+            "decision_comment": None,
+            "updated_at": None,
+            "audit_history": audit_rows,
+            "executed": False,
+            "execution_mode": "HUMAN_DECISION_ONLY",
+        }
+
+    return {
+        "incident_id": row["incident_id"],
+        "approval_status": row["approval_status"],
+        "reviewer": row["reviewer"],
+        "decision_comment": row["decision_comment"],
+        "updated_at": row["updated_at"],
+        "audit_history": audit_rows,
+        "executed": False,
+        "execution_mode": "HUMAN_DECISION_ONLY",
+    }
+
+
+def record_approval_decision(
+    incident_id: str,
+    action: str,
+    reviewer: str,
+    comment: str = "",
+    db_path: Path = LOGISTICS_DB_PATH,
+) -> dict[str, Any]:
+    """Atomically validate and record a human approval decision and audit entry.
+
+    Never executes any production remediation. Only persists decision state.
+    """
+    normalized_action = str(action or "").strip().upper()
+    if normalized_action not in APPROVAL_ACTION_TO_STATUS:
+        allowed = ", ".join(sorted(APPROVAL_ACTION_TO_STATUS))
+        raise ValueError(f"Invalid action '{action}'. Must be one of: {allowed}.")
+
+    clean_reviewer = str(reviewer or "").strip()
+    if not clean_reviewer:
+        raise ValueError("Reviewer name is required.")
+
+    clean_comment = str(comment or "").strip()
+    if normalized_action in {"REJECT", "SEND_BACK"} and not clean_comment:
+        raise ValueError(f"A non-empty comment is required when action is {normalized_action}.")
+
+    new_status = APPROVAL_ACTION_TO_STATUS[normalized_action]
+    now_ts = _utc_now_iso()
+    init_approval_tables(db_path)
+
+    with get_connection(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute(
+            "SELECT approval_status FROM incident_approvals WHERE incident_id = ?",
+            (incident_id,),
+        ).fetchone()
+        previous_status = existing["approval_status"] if existing else "PENDING_APPROVAL"
+
+        allowed_next = ALLOWED_APPROVAL_TRANSITIONS.get(previous_status, set())
+        if normalized_action not in allowed_next:
+            conn.rollback()
+            raise ValueError(
+                f"Invalid state transition: cannot apply '{normalized_action}' when status is '{previous_status}'."
+            )
+
+        conn.execute(
+            """
+            INSERT INTO incident_approvals (incident_id, approval_status, reviewer, decision_comment, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(incident_id) DO UPDATE SET
+                approval_status = excluded.approval_status,
+                reviewer = excluded.reviewer,
+                decision_comment = excluded.decision_comment,
+                updated_at = excluded.updated_at
+            """,
+            (incident_id, new_status, clean_reviewer, clean_comment, now_ts),
+        )
+        conn.execute(
+            """
+            INSERT INTO approval_audit_log (incident_id, action, previous_status, new_status, reviewer, comment, timestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (incident_id, normalized_action, previous_status, new_status, clean_reviewer, clean_comment, now_ts),
+        )
+        conn.commit()
+
+    return get_incident_approval(incident_id, db_path=db_path)

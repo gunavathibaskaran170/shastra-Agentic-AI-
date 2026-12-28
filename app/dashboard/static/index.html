@@ -540,6 +540,48 @@
           </div>
         </div>
       </div>
+
+      <!-- SECTION 7: APPROVAL DECISION PANEL -->
+      <div class="panel" id="approval-decision-panel">
+        <div class="panel-header">
+          <div>
+            <h2>7. Approval Decision Panel</h2>
+            <p class="subtitle">Human-in-the-loop review and immutable decision audit trail</p>
+          </div>
+          <span id="approval-status-badge" class="tag PENDING_APPROVAL">PENDING_APPROVAL</span>
+        </div>
+
+        <div class="approval-warning">
+          Recording an approval does NOT execute production changes automatically.
+        </div>
+
+        <div class="approval-form">
+          <div class="control-group">
+            <label for="approval-reviewer-input">Reviewer Name</label>
+            <input id="approval-reviewer-input" type="text" placeholder="e.g. On-Call SRE" disabled />
+          </div>
+          <div class="control-group approval-comment-group">
+            <label for="approval-comment-input">Decision Comment (required for Reject / Send Back)</label>
+            <textarea id="approval-comment-input" rows="2" placeholder="Provide rationale or required follow-up..." disabled></textarea>
+          </div>
+          <div class="control-actions approval-actions">
+            <button id="btn-approval-approve" class="btn btn-approve" disabled>Approve</button>
+            <button id="btn-approval-reject" class="btn btn-danger" disabled>Reject</button>
+            <button id="btn-approval-sendback" class="btn btn-secondary" disabled>Send Back</button>
+          </div>
+        </div>
+
+        <div id="approval-feedback" class="control-feedback" style="margin-top:10px;margin-left:0">
+          Select an incident to view or record an approval decision.
+        </div>
+
+        <div style="margin-top:14px">
+          <h3 class="approval-audit-title">Audit History</h3>
+          <div id="approval-audit-timeline" class="timeline-list">
+            <div class="empty-state">No approval decisions recorded yet.</div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
