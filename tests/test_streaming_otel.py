@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import config
 from app.agent.orchestrator import InvestigationAgent
 from app.observability.telemetry import PipelineTelemetry, create_in_memory_telemetry
 from app.simulator.stream_pipeline import (
@@ -204,7 +205,7 @@ def test_business_pipeline_continues_when_otlp_endpoint_unreachable(tmp_path: Pa
 
 
 def test_grafana_dashboard_json_uses_only_implemented_metrics() -> None:
-    dashboard_path = Path("dashboards/grafana_incident_intelligence_dashboard.json")
+    dashboard_path = config.BASE_DIR / "dashboards" / "grafana_incident_intelligence_dashboard.json"
     assert dashboard_path.exists()
     dashboard = json.loads(dashboard_path.read_text(encoding="utf-8"))
 

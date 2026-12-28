@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import config
 from app.agent.hypotheses import generate_hypotheses
 from app.investigation.diagnosis import build_diagnosis
 from app.reporting.json_report import generate_json_report
@@ -437,7 +438,7 @@ def test_llm_usage_tracking_and_level2_report_sections(tmp_path: Path, monkeypat
     )
     assert diag["usage"]["tool_calls_count"] >= 1
     assert diag["usage"]["total_tokens"] == 0
-    trace_path = Path("outputs/traces/INC-USAGE-TEST.json")
+    trace_path = config.TRACES_OUTPUT_DIR / "INC-USAGE-TEST.json"
     assert trace_path.exists()
     trace_data = json.loads(trace_path.read_text(encoding="utf-8"))
     assert trace_data["tool_calls_count"] == diag["usage"]["tool_calls_count"]

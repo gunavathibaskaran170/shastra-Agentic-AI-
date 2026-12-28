@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
 
 from app.impact.impact_analyzer import analyze_unified_impact
 from app.logistics.database import get_connection, init_logistics_db
@@ -215,3 +216,83 @@ def test_insufficient_evidence_remains_unknown(tmp_path: Path) -> None:
     assert imp["revenue_impact"]["value"] is None
     assert imp["revenue_impact"]["status"] == "UNKNOWN"
     assert len(imp["limitations"]) >= 2
+
+
+def test_stale_order_stream_state_does_not_overwrite_inc_int_001(tmp_path: Path) -> None:
+    orders_db = tmp_path / "orders.db"
+    with sqlite3.connect(orders_db) as conn:
+        conn.execute(
+            """
+            CREATE TABLE order_stream_state (
+                id INTEGER PRIMARY KEY,
+                running INTEGER NOT NULL,
+                active_fault TEXT,
+                events_received INTEGER NOT NULL,
+                events_processed INTEGER NOT NULL,
+                events_failed INTEGER NOT NULL,
+                events_rejected INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO order_stream_state (
+                id, running, active_fault, events_received, events_processed, events_failed, events_rejected
+            ) VALUES (1, 0, 'invalid_input', 6, 3, 0, 3)
+            """
+        )
+        conn.commit()
+
+    signal = {
+        "incident_id": "INC-INT-001",
+        "severity_hint": "CRITICAL",
+        "anomaly_type": "THROUGHPUT_DROP",
+        "pipeline_stage": "transform",
+    }
+    diagnosis = {
+        "incident_id": "INC-INT-001",
+        "classification": {"failure_domain": "SCHEMA", "severity": "CRITICAL"},
+        "root_cause": {"claim": "Missing column customer_region", "status": "PROVISIONAL", "confidence": 85},
+    }
+    evidence = [
+        {
+            "evidence_id": "EV006",
+            "source_type": "metrics",
+            "retrieved": True,
+            "record": {
+                "stage": "transform",
+                "rows_processed": 0,
+                "total_orders_received": 100,
+                "total_orders_processed": 0,
+                "failed_orders": 100,
+            },
+        }
+    ]
+
+    res = analyze_unified_impact(
+        "INC-INT-001",
+        signal=signal,
+        diagnosis=diagnosis,
+        evidence=evidence,
+        db_path=tmp_path / "no_log.db",
+        orders_db_path=orders_db,
+    )
+    imp = res["impact"]
+    assert imp["affected_orders"]["value"] == 100
+    assert imp["affected_orders"]["status"] == "CONFIRMED"
+    assert imp["affected_orders"]["received"] == 100
+    assert imp["affected_orders"]["processed"] == 0
+    assert imp["affected_orders"]["failed"] == 100
+    assert imp["affected_orders"]["rejected"] is None
+
+    # Also verify stopped stream state is ignored when evidence is empty for non-stream incidents
+    res_empty = analyze_unified_impact(
+        "INC-INT-001",
+        signal=signal,
+        diagnosis=diagnosis,
+        evidence=[],
+        db_path=tmp_path / "no_log.db",
+        orders_db_path=orders_db,
+    )
+    assert res_empty["impact"]["affected_orders"]["value"] is None
+    assert res_empty["impact"]["affected_orders"]["status"] == "UNKNOWN"

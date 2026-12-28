@@ -146,6 +146,15 @@ def _extract_order_and_revenue_from_evidence(
             if stage == "calculate_revenue":
                 revenue_calculated = rp if revenue_calculated is None else max(revenue_calculated, rp)
 
+        if "total_orders_received" in rec and isinstance(rec["total_orders_received"], (int, float)):
+            tor = int(rec["total_orders_received"])
+            if tor > 0:
+                orders_received = max(orders_received or 0, tor)
+
+        if "total_orders_processed" in rec and isinstance(rec["total_orders_processed"], (int, float)):
+            top = int(rec["total_orders_processed"])
+            orders_processed = top if orders_processed is None else max(orders_processed, top)
+
         if "failed_orders" in rec and isinstance(rec["failed_orders"], (int, float)):
             fo = int(rec["failed_orders"])
             orders_failed = fo if orders_failed is None else max(orders_failed, fo)
@@ -263,11 +272,27 @@ def analyze_unified_impact(
     orders_failed = extracted["orders_failed"]
     orders_rejected = extracted["orders_rejected"]
 
-    if category in ("ORDER_PIPELINE", "REVENUE") and orders_received is None:
+    no_evidence_order_counts = (
+        orders_received is None
+        and orders_processed is None
+        and orders_failed is None
+        and orders_rejected is None
+    )
+    sig_source = str((signal or {}).get("source", "")).lower()
+    is_stream_signal = sig_source in (
+        "fault_injected_demo",
+        "local_synthetic_demo",
+        "live_order_stream",
+        "order_stream",
+        "command_center",
+    )
+
+    if category in ("ORDER_PIPELINE", "REVENUE") and no_evidence_order_counts:
         db_snap = _read_orders_db_snapshot(orders_db_path)
         if db_snap and "stream_state" in db_snap:
             st = db_snap["stream_state"]
-            if st.get("active_fault") and st.get("active_fault") != "none":
+            is_live_or_matching_stream = bool(st.get("running")) or is_stream_signal
+            if is_live_or_matching_stream and st.get("active_fault") and st.get("active_fault") != "none":
                 orders_received = int(st.get("events_received", 0))
                 orders_processed = int(st.get("events_processed", 0))
                 orders_failed = int(st.get("events_failed", 0))
