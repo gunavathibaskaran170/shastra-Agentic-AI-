@@ -15,7 +15,7 @@ from scripts.setup_demo import setup_demo
 
 from app.verification.evidence_store import EvidenceStore
 from app.verification.claim_validator import validate_diagnosis_claims
-from app.verification.confidence import calculate_confidence
+from app.verification.confidence import calculate_confidence_with_explanation
 
 from app.reporting.json_report import generate_json_report
 from app.reporting.markdown_report import generate_markdown_report
@@ -124,48 +124,10 @@ def main(argv: list[str] | None = None) -> int:
 
         print("      Diagnosis verification PASSED.")
 
-        confidence = calculate_confidence(diagnosis, evidence)
+        confidence_details = calculate_confidence_with_explanation(diagnosis, evidence)
+        confidence = confidence_details["confidence"]
         diagnosis["root_cause"]["confidence"] = confidence
-
-        valid_evidence_ids = {
-            item["evidence_id"]
-            for item in evidence
-            if isinstance(item, dict)
-            and item.get("retrieved") is True
-            and isinstance(item.get("evidence_id"), str)
-        }
-
-        supporting_ids = set(
-            diagnosis["root_cause"].get("evidence_ids", [])
-        )
-        supporting_count = len(supporting_ids & valid_evidence_ids)
-
-        selected_claim = diagnosis["root_cause"].get("claim")
-        selected_hypothesis = next(
-            (
-                h for h in diagnosis.get("hypotheses", [])
-                if h.get("claim") == selected_claim
-            ),
-            {},
-        )
-
-        contradicting_ids = set(
-            selected_hypothesis.get("contradicting_evidence_ids", [])
-        )
-        contradicting_count = len(
-            contradicting_ids & valid_evidence_ids
-        )
-
-        diagnosis["root_cause"]["confidence_explanation"] = (
-            f"Heuristic confidence score of {confidence}/100, not a "
-            f"calibrated probability. There are {supporting_count} "
-            f"verified supporting evidence record(s) and "
-            f"{contradicting_count} verified contradicting records. "
-            "The score starts at 50, adds 15 points per supporting "
-            "record, and subtracts 20 points per contradicting record, "
-            "bounded between 0 and 100. Provisional diagnoses are "
-            "capped at 85."
-        )
+        diagnosis["root_cause"]["confidence_explanation"] = confidence_details["explanation"]
 
         config.DEFAULT_DIAGNOSIS_PATH.write_text(
             json.dumps(diagnosis, indent=2, ensure_ascii=False) + "\n",
@@ -180,16 +142,18 @@ def main(argv: list[str] | None = None) -> int:
         reports_dir.mkdir(parents=True, exist_ok=True)
 
         json_path = reports_dir / "incident_report.json"
+        md_output_path = reports_dir / "incident_report.md"
 
         json_report = generate_json_report(
             diagnosis,
             json_path,
             evidence=evidence,
+            markdown_path=md_output_path,
         )
 
         markdown_path = generate_markdown_report(
             diagnosis,
-            reports_dir / "incident_report.md",
+            md_output_path,
             report_data=json_report,
         )
 

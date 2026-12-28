@@ -7,14 +7,43 @@ import re
 from typing import Any
 
 import config
-from app.verification.confidence import calculate_confidence
+from app.verification.confidence import calculate_confidence_with_explanation
+
+_CONTEXT_ONLY_SOURCES = frozenset({"incidents", "dependencies"})
+
+_MISSING_INFO_BY_DOMAIN: dict[str, list[str]] = {
+    "SCHEMA": [
+        "Upstream serializer schema contract and recent diff",
+        "Required field definitions for the failing transformation stage",
+    ],
+    "DATA_QUALITY": [
+        "Sample malformed payload records from the upstream source",
+        "Input validation rules and recent schema/contract updates",
+    ],
+    "INFRASTRUCTURE": [
+        "Hub/host capacity, queue depth, and resource utilization metrics",
+        "Service/vehicle status logs covering the incident window",
+    ],
+    "SQL": [
+        "Database error logs, lock contention metrics, and connection pool state",
+        "Recent database configuration or migration changes",
+    ],
+    "API": [
+        "External/upstream API latency, status codes, and retry telemetry",
+        "Recent HTTP timeout or rate-limit configuration changes",
+    ],
+    "APPLICATION": [
+        "Application stack trace and recent deployment details",
+        "Service configuration diff prior to incident onset",
+    ],
+}
 
 
 # Direct root-cause patterns. These are deliberately more specific
 # than general downstream symptoms such as zero processed orders.
 DOMAIN_PATTERNS = {
     "SCHEMA": (
-        r"column .+ not found|missing (required )?(column|field)|"
+        r"column .+ not found|missing (?:required )?(?:[a-z0-9_]+ )?(?:column|field)|"
         r"schema mismatch|incompatible type|upstream serializer dropped"
     ),
     "DATA_QUALITY": (
@@ -80,7 +109,12 @@ def evaluate_hypotheses(
                 continue
 
             text = _evidence_text(item)
-            source = item.get("source_type")
+            source = str(item.get("source_type", "") or "").lower()
+
+            # Past incidents and dependency maps provide historical/topology context,
+            # not standalone direct proof of the current incident's root cause.
+            if source in _CONTEXT_ONLY_SOURCES:
+                continue
 
             # Only direct matching observations support a hypothesis.
             if pattern and re.search(pattern, text):
@@ -202,13 +236,17 @@ def build_diagnosis(
             "status": root_status,
         },
         "missing_information": (
-            ["Upstream serializer contract", "Expected customer_region field definition"]
+            _MISSING_INFO_BY_DOMAIN.get(
+                failure_domain,
+                ["Additional direct logs, metrics, and recent change details"],
+            )
             if root_status != "UNKNOWN"
             else ["Direct supporting log and metric evidence"]
         ),
     }
 
-    confidence = calculate_confidence(preliminary, evidence)
-    preliminary["root_cause"]["confidence"] = confidence
+    confidence_details = calculate_confidence_with_explanation(preliminary, evidence)
+    preliminary["root_cause"]["confidence"] = confidence_details["confidence"]
+    preliminary["root_cause"]["confidence_explanation"] = confidence_details["explanation"]
 
     return preliminary

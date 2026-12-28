@@ -69,11 +69,22 @@ def generate_hypotheses(
             )
         )
 
-    if any(k in all_text for k in ("invalid", "column", "not found", "schema", "validation")):
+    if any(k in all_text for k in ("column", "not found", "schema", "missing field", "upstream serializer")):
         hypotheses.append(
             _entry(
                 "H004",
-                "Malformed payload or schema mismatch caused record validation/transformation failures.",
+                "Schema mismatch or missing required column caused transformation failures.",
+                log_ids + metric_ids,
+                "SUPPORTED" if (log_ids or metric_ids) else "INCONCLUSIVE",
+                "SCHEMA",
+            )
+        )
+
+    if any(k in all_text for k in ("invalid", "validation", "unsupported currency", "malformed")):
+        hypotheses.append(
+            _entry(
+                "H005",
+                "Malformed payload or invalid data values caused record validation failures.",
                 log_ids + metric_ids,
                 "SUPPORTED" if (log_ids or metric_ids) else "INCONCLUSIVE",
                 "DATA_QUALITY",

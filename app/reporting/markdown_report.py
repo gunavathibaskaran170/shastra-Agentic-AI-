@@ -11,6 +11,51 @@ from typing import Any
 import config
 
 
+def _format_observation_text(raw_obs: Any) -> str:
+    """Convert raw observation strings (including JSON blobs) into readable text."""
+    parsed: Any = raw_obs
+    if isinstance(raw_obs, str):
+        stripped = raw_obs.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed = json.loads(stripped)
+            except (json.JSONDecodeError, TypeError):
+                return raw_obs
+        else:
+            return raw_obs
+
+    if not isinstance(parsed, dict):
+        return str(parsed)
+
+    # Dependency topology record
+    if "services" in parsed and isinstance(parsed.get("services"), dict):
+        pipeline = parsed.get("pipeline", "unknown pipeline")
+        services = parsed["services"]
+        names = ", ".join(str(k) for k in services.keys())
+        return f"Pipeline '{pipeline}' dependency map ({len(services)} services: {names})"
+
+    # Past incident context record
+    if parsed.get("incident_id") and (parsed.get("summary") or parsed.get("description")):
+        summary = parsed.get("summary") or parsed.get("description")
+        domain = parsed.get("failure_domain") or parsed.get("anomaly_type") or "UNKNOWN"
+        resolution = parsed.get("resolution_note")
+        text = f"Past incident {parsed['incident_id']} ({domain}): {summary}"
+        if resolution:
+            text += f" — Resolution: {resolution}"
+        return text
+
+    msg = (
+        parsed.get("message")
+        or parsed.get("summary")
+        or parsed.get("description")
+        or parsed.get("resolution_note")
+    )
+    if msg:
+        return str(msg)
+
+    return "; ".join(f"{k}: {v}" for k, v in parsed.items() if v is not None)
+
+
 def format_timeline_event(raw_event: Any) -> list[str]:
     """Convert an event dictionary or JSON string into readable Markdown."""
 
@@ -28,6 +73,10 @@ def format_timeline_event(raw_event: Any) -> list[str]:
         return [f"- **Event:** {raw_event}"]
 
     lines = []
+
+    if "services" in raw_event and isinstance(raw_event.get("services"), dict):
+        lines.append(f"- **Event:** {_format_observation_text(raw_event)}")
+        return lines
 
     message = (
         raw_event.get("message")
@@ -162,7 +211,7 @@ def generate_markdown_report(
                 lines.append(
                     f"- **[{observation.get('evidence_id', 'UNKNOWN')}]** "
                     f"({observation.get('source', 'UNKNOWN')}): "
-                    f"{observation.get('observation', '')}"
+                    f"{_format_observation_text(observation.get('observation', ''))}"
                 )
         lines.append("")
 

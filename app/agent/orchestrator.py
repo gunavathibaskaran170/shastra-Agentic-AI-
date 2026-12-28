@@ -11,7 +11,7 @@ import config
 from app.agent.hypotheses import generate_hypotheses
 from app.agent.llm_client import LLMClient
 from app.agent.prompts import SYSTEM_PROMPT, build_investigation_prompt
-from app.investigation.diagnosis import build_diagnosis
+from app.investigation.diagnosis import build_diagnosis, evaluate_hypotheses
 from app.investigation.evidence_collector import collect_evidence
 from app.investigation.timeline import build_timeline
 from app.verification.claim_validator import validate_diagnosis_claims
@@ -52,8 +52,9 @@ class InvestigationAgent:
 
         if self.llm_client.is_configured() and mask_record is not None:
             try:
+                evaluated_for_llm = evaluate_hypotheses(signal, evidence, hypotheses)
+                supported = [h for h in evaluated_for_llm if h.get("status") == "SUPPORTED"]
                 prompt = build_investigation_prompt(mask_record(signal), mask_record(evidence))
-                supported = [h for h in hypotheses if h.get("status") == "SUPPORTED"]
                 prompt += "\n" + json.dumps(mask_record({"supported_hypotheses": supported}))
                 result = self.llm_client.generate(SYSTEM_PROMPT, prompt)
                 candidate = result.get("preferred_hypothesis_id")
