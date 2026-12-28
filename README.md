@@ -1,152 +1,143 @@
-# AI Incident Intelligence Framework
+# AI Incident Intelligence & Self-Healing Platform
 
-**IIT FedEx / SHAASTRA 2027 Hackathon — Self-Healing Platform (Level 1: Observe, Detect, Diagnose)**
+**IIT FedEx / SHAASTRA 2027 Hackathon — Level 1 & Level 2 (Observe → Detect → Diagnose → Impact & Advisory Remediation → Human Approval → Observable Reporting)**
 
-A modular, read-only AI Incident Intelligence Framework designed for a 3-person engineering team. It simulates an operational order-and-revenue data pipeline, injects realistic faults, learns normal operating baselines, detects anomalies, and provides clean data contracts and interfaces for AI-driven root-cause investigation, claim verification, and reporting.
+A modular, safety-first AI Incident Intelligence Platform built by a 3-person engineering team. It simulates both an **Order & Revenue Data Pipeline** and a **Real-Time Logistics Network**, detects anomalies without leaking root-cause labels, performs evidence-grounded AI investigation with semantic claim verification, estimates unified operational impact, generates strictly **advisory-only** remediation plans, enforces **human-in-the-loop approval** with an immutable SQLite audit trail, and records full **LLM/tool observability and reports**.
 
 ---
 
-## Problem Statement
+## Key Capabilities
 
-Modern data and microservice pipelines fail silently or emit noisy alerts. Engineers waste critical time manually correlating logs, metrics, recent deployments, and service dependencies—while naive AI tools risk hallucinating root causes or taking unsafe automated actions.
+### Level 1 — Observe, Detect, Diagnose
+- **Observe:** Multi-stage order/revenue simulator (`ingest → validate → transform → calculate_revenue → store`), continuous real-time streaming (`stream.py`) with optional OpenTelemetry/Grafana export, and a logistics shipment/hub/route simulator backed by SQLite (`orders.db`, `logistics.db`).
+- **Detect:** Baseline learning (`app/detection/baseline.py`) and Z-score + floor anomaly detection (`app/detection/detector.py`) emitting root-cause-free `signal.json`.
+- **Diagnose & Verify:** Read-only evidence collector (`logs`, `metrics`, `changes`, `dependencies`, `incidents`), hypothesis evaluation, optional Gemini-assisted ranking with deterministic offline fallback, PII/secret masking (`app/security/masking.py`), immutable `EvidenceStore` with deduplication & audit trail, semantic claim validator (`app/verification/claim_validator.py`), and evidence-weighted confidence scoring (`app/verification/confidence.py`).
 
-## Solution
-
-This framework implements **Level 1 Incident Intelligence** (`Observe -> Detect -> Diagnose`) with strict read-only safety boundaries:
-1. **Observe**: Simulates a multi-stage order-and-revenue pipeline (`ingest -> validate -> transform -> calculate_revenue -> store`) using Python + SQLite, emitting structured JSONL logs and metrics.
-2. **Detect**: Learns normal operating ranges (`baseline.py`) and flags genuine anomalies (`detector.py`) while filtering out minor normal jitter. Emits a root-cause-free `signal.json`.
-3. **Diagnose (Interface Ready)**: Provides modular contracts and placeholders for Person 2 (AI Agent & Read-Only Tools) and Person 3 (Security Masking, Evidence Validation, Confidence Scoring & Reporting).
+### Level 2 — Impact, Remediation, Approval & Observability
+- **Unified Impact Analyzer** (`app/impact/impact_analyzer.py`): Read-only impact across Order Pipeline, Revenue (separating processing disruption from confirmed monetary loss), and Logistics (affected hubs, shipments, SLA breaches), distinguishing confirmed `0` from `UNKNOWN` and `NOT_APPLICABLE`.
+- **Advisory Remediation Engine** (`app/remediation/remediation.py`): Strictly `ADVISORY_ONLY` fault-specific steps, risks, validation checklists, and manual rollback considerations (`requires_human_action: true`).
+- **Human-in-the-Loop Approval** (`app/logistics/database.py`, `app/dashboard/api/routes.py`, dashboard UI): Persistent workflow states (`PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `SENT_BACK`) with validated transitions, required reviewer comments for reject/send-back, immutable `approval_audit_log`, and `HUMAN_DECISION_ONLY` execution posture.
+- **Usage Tracking & Observable Reporting** (`app/agent/llm_client.py`, `app/agent/orchestrator.py`, `app/reporting/`): Captures Gemini `usageMetadata` (input/output/total tokens, `modelVersion`), counts investigation tool calls by source, records external services used, persists full reasoning traces under `outputs/traces/`, and generates masked Level 2 JSON (`report_version: "2.0"`) and Markdown reports.
 
 ---
 
 ## Architecture
 
 ```text
-[Order & Revenue Simulator] --> JSONL Logs & Metrics --> [Baseline & Anomaly Detector]
-                                                                  |
-                                                          outputs/incidents/signal.json
-                                                                  |
-                                                                  v
-[Read-Only Tools & Security Masking] <--> [Person 2: AI Investigation Agent]
-                                                                  |
-                                                 evidence.json + diagnosis.json
-                                                                  |
-                                                                  v
-                                          [Person 3: Claim Validator & Reporting]
+[Order/Revenue Simulator & Stream] ──┐
+                                     ├─► JSONL / SQLite ─► [Anomaly Detector] ─► signal.json
+[Logistics Network Simulator]      ──┘                                                │
+                                                                                      ▼
+[Read-Only Tools + Masking] ◄──► [Investigation Agent (Gemini + Offline Fallback)]
+                                       │  ├─► outputs/traces/<incident_id>.json (+ usage)
+                                       │  ├─► evidence.json + diagnosis.json
+                                       │  └─► [EvidenceStore + Semantic Claim Validator + Confidence]
+                                       ▼
+                     [Unified Impact Analyzer] + [Advisory Remediation Engine]
+                                       │
+                                       ▼
+            [Human Approval Workflow (SQLite + FastAPI + Command Center UI)]
+                                       │
+                                       ▼
+              [Level 2 JSON & Markdown Reports (outputs/reports/)]
 ```
 
-See [docs/architecture.md](docs/architecture.md) for detailed data flow.
+See [docs/design_document.md](docs/design_document.md) and [docs/architecture.md](docs/architecture.md) for details.
 
 ---
 
-## Technology Stack
+## Tech Stack
 
-- **Language**: Python 3.11+
-- **Local Storage**: SQLite (`sqlite3` standard library)
-- **Data Exchange**: JSON & JSONL
-- **Configuration**: `python-dotenv` (optional)
-- **Testing**: `pytest`
-- **LLM API**: Optional & configurable (simulator and detector run 100% offline without an API key)
+- **Language:** Python 3.11+
+- **Backend / API:** FastAPI + Uvicorn + Server-Sent Events (SSE)
+- **Storage:** SQLite (`data/raw/orders.db`, `data/raw/logistics.db`) + JSON/JSONL
+- **Frontend:** Vanilla HTML/CSS/JS Command Center (`app/dashboard/static/`)
+- **Observability:** OpenTelemetry (optional OTLP/Grafana Cloud), Gemini `usageMetadata` tracking, JSON reasoning traces
+- **LLM (Optional):** Google Gemini REST API (`gemini-2.5-flash` default); 100% functional offline without an API key
+- **Testing:** `pytest`
 
 ---
 
 ## Installation
 
-```bash
-git clone <your-repo-url>
-cd incident-intelligence-agent
+```powershell
+git clone https://github.com/gunavathibaskaran170/shastra-Agentic-AI-.git
+cd shastra-Agentic-AI-
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
+.venv\Scripts\Activate.ps1    # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
+Copy-Item .env.example .env   # macOS/Linux: cp .env.example .env
 ```
+
+Optional environment variables in `.env`:
+- `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): Enables live Gemini hypothesis ranking + token usage capture.
+- `GEMINI_MODEL`: Defaults to `gemini-2.5-flash`.
+- `OTEL_EXPORTER_OTLP_ENDPOINT`: Optional Grafana Cloud / OTLP export.
 
 ---
 
-## How to Run the Demo
+## How to Run
 
-### 1. Initialize Baseline & Sample Context
-```bash
+### 1. Initialize Baseline
+```powershell
 python scripts/setup_demo.py
 ```
 
-### 2. Run Normal Mode (No Incident Expected)
-```bash
+### 2. Run CLI End-to-End Pipeline (Level 1 + Level 2 Reports)
+```powershell
+# Normal mode (no incident expected)
 python run.py --fault none --orders 100
-```
 
-### 3. Inject Faults
-Supported fault scenarios:
-- `missing_column` (schema mismatch: drops `customer_region`)
-- `db_connection_failure` (SQLite storage failure)
-- `api_timeout` (external tax API 504 timeout)
-- `slow_processing` (high transform/calculation latency)
-- `invalid_input` (negative quantities, null IDs, invalid currencies)
-
-Example:
-```bash
+# Fault injection (generates signal, evidence, diagnosis, impact, remediation, approval state, usage, JSON & MD reports)
 python run.py --fault missing_column --orders 100 --incident-id INC-2026-001
 ```
+Supported faults: `missing_column`, `db_connection_failure`, `api_timeout`, `slow_processing`, `invalid_input`.
 
-### 4. Validate Generated Data Contracts
-```bash
-python scripts/validate_data.py
-```
+Generated outputs:
+- `outputs/incidents/signal.json`, `evidence.json`, `diagnosis.json`
+- `outputs/traces/<incident_id>.json` (includes `usage`, token counts, tool calls, external services)
+- `outputs/reports/incident_report.json` (`report_version: "2.0"`)
+- `outputs/reports/incident_report.md`
 
-### 5. Run Continuous Real-Time Order Streaming + OpenTelemetry
-```bash
+### 3. Run Continuous Streaming
+```powershell
 python stream.py --rate 2
-```
-Inject a controlled fault:
-```bash
 python stream.py --rate 2 --fault slow_processing
 ```
 
-### 6. Launch the Unified Incident Intelligence Command Center
-```bash
+### 4. Launch the Unified Command Center UI
+```powershell
 python -m uvicorn app.dashboard.main:app --host 127.0.0.1 --port 8000
 ```
-Open **http://127.0.0.1:8000** to view:
-1. Command Center Overview (Overall Health, Order + Logistics KPIs, Component Health)
-2. Real-Time Order Stream (`orders.db` + OpenTelemetry metrics)
-3. Logistics Monitoring (Network Map, Shipment Explorer, 6-step Timeline, Stages)
-4. Performance & Data Quality (7 labeled charts)
-5. Incident Management (Person 2 & Person 3 AI Investigation + Verification)
-6. Fault Injection Control Center
+Open **http://127.0.0.1:8000** (see [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for the step-by-step live demo).
 
-### 7. Run Tests
-```bash
-python -m pytest -v
+Key Level 2 API endpoints:
+- `GET /api/incidents/{incident_id}/impact`
+- `POST /api/incidents/{incident_id}/analyze-impact`
+- `GET /api/incidents/{incident_id}/remediation`
+- `GET /api/incidents/{incident_id}/approval`
+- `POST /api/incidents/{incident_id}/approval` (`action`: `APPROVE` | `REJECT` | `SEND_BACK`, `reviewer`, `comment`)
+
+### 5. Run Tests
+```powershell
+python -m pytest -v tests
 ```
 
 ---
 
-## Expected Output
+## Team Ownership
 
-Running `python run.py --fault missing_column --orders 100`:
-- Writes JSONL logs to `data/logs/pipeline_logs.jsonl`
-- Writes JSONL metrics to `data/metrics/pipeline_metrics.jsonl`
-- Writes `outputs/incidents/signal.json` with `severity_hint: "CRITICAL"` (or `"HIGH"`) and stage observations, without any hardcoded root cause
-- Prints an informative message that Person 2's AI Investigation module is currently a placeholder
-
----
-
-## Team Responsibilities
-
-| Team Member | Ownership | Status |
+| Role | Scope | Key Modules |
 | :--- | :--- | :--- |
-| **Person 1** | `app/simulator/`, `app/detection/`, `data/`, `scripts/` | **Implemented & Tested** |
-| **Person 2** | `app/agent/`, `app/tools/`, `app/investigation/` | **Interfaces & Placeholders Ready** |
-| **Person 3** | `app/security/`, `app/verification/`, `app/reporting/` | **Core Masking/Validation Ready; Reporting Placeholders** |
+| **Person 1** | Simulation, Detection, Unified Impact & Advisory Remediation | `app/simulator/`, `app/detection/`, `app/impact/impact_analyzer.py`, `app/remediation/remediation.py` |
+| **Person 2** | AI Agent, Read-Only Tools, Human Approval Workflow & Command Center UI | `app/agent/`, `app/tools/`, `app/logistics/database.py`, `app/dashboard/` |
+| **Person 3** | Security Masking, Verification, Confidence, Usage Tracking, Reporting & Docs | `app/security/masking.py`, `app/verification/`, `app/agent/llm_client.py` (usage), `app/agent/orchestrator.py` (usage), `app/reporting/`, `README.md`, `docs/` |
 
 ---
 
-## Current Limitations
+## Safety & Current Limitations
 
-- Person 2 (AI Agent, read-only tools, hypothesis generation) and Person 3 (confidence calibration, Markdown/JSON report templates) are scaffolded as placeholders for independent team development.
-- No automatic remediation is implemented (Level 1 read-only scope by design).
-"# shastra-Agentic-AI-" 
+- **Strictly read-only / advisory:** Neither the AI agent nor the approval endpoint executes production code changes, restarts, or shipment reroutes (`execution_mode: "ADVISORY_ONLY"` / `"HUMAN_DECISION_ONLY"`).
+- **Offline fallback:** Without `GEMINI_API_KEY`, the system runs deterministically with `llm_mode: "offline_fallback"` and `0` token usage.
+- **Simulated infrastructure:** Local SQLite (`orders.db`, `logistics.db`) stands in for production warehouses and telemetry stores.
+- **Report wiring in dashboard API:** `run.py` attaches impact, remediation, and approval directly into generated reports; dashboard `/investigate` endpoints can pass `remediation` and `approval` into `generate_json_report()` as a final cross-role hook.

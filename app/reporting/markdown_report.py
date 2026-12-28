@@ -258,6 +258,113 @@ def generate_markdown_report(
     else:
         lines.append("- No missing information reported.")
 
+    # 8. Impact Analysis (Level 2)
+    impact_wrapper = report_data.get("impact_analysis") or {}
+    impact = impact_wrapper.get("impact", impact_wrapper) if isinstance(impact_wrapper, dict) else {}
+    lines.extend(["", "## 8. Impact Analysis", ""])
+    if impact:
+        lines.append(f"- **Category:** {impact.get('category', 'UNKNOWN')}")
+        lines.append(f"- **Severity:** {impact.get('severity', classification.get('severity', 'UNKNOWN'))}")
+        aff_orders = impact.get("affected_orders")
+        if isinstance(aff_orders, dict):
+            lines.append(f"- **Affected orders:** {aff_orders.get('value')} (status: {aff_orders.get('status', 'UNKNOWN')})")
+        rev = impact.get("revenue_impact")
+        if isinstance(rev, dict):
+            lines.append(
+                f"- **Revenue impact:** {rev.get('value')} {rev.get('currency', '')} "
+                f"(status: {rev.get('status', 'UNKNOWN')}, disruption_detected: {rev.get('disruption_detected', False)})"
+            )
+        aff_ship = impact.get("affected_shipments")
+        if isinstance(aff_ship, dict):
+            lines.append(f"- **Affected shipments:** {aff_ship.get('value')} (status: {aff_ship.get('status', 'UNKNOWN')})")
+        elif impact_wrapper.get("affected_shipments") is not None:
+            lines.append(f"- **Affected shipments:** {impact_wrapper.get('affected_shipments')}")
+        hubs = impact.get("affected_hubs") or impact_wrapper.get("affected_hubs") or []
+        if hubs:
+            lines.append(f"- **Affected hubs:** {', '.join(str(h) for h in hubs)}")
+        stages = impact.get("affected_stages") or []
+        if stages:
+            lines.append(f"- **Affected stages:** {', '.join(str(s) for s in stages)}")
+        for lim in impact.get("limitations") or []:
+            lines.append(f"- **Limitation:** {lim}")
+    else:
+        lines.append("- Impact analysis not attached to this report.")
+
+    # 9. Advisory Remediation Plan (Level 2)
+    rem_wrapper = report_data.get("remediation") or {}
+    rem = rem_wrapper.get("remediation", rem_wrapper) if isinstance(rem_wrapper, dict) else {}
+    lines.extend(["", "## 9. Advisory Remediation Plan", ""])
+    if rem:
+        lines.append(f"- **Execution mode:** {rem.get('execution_mode', 'ADVISORY_ONLY')}")
+        lines.append(f"- **Requires human action:** {rem.get('requires_human_action', True)}")
+        if rem.get("fault_profile"):
+            lines.append(f"- **Fault profile:** {rem.get('fault_profile')}")
+        for step in rem.get("proposed_steps") or []:
+            if isinstance(step, dict):
+                lines.append(
+                    f"- **Step {step.get('step_number', '?')} [{step.get('priority', 'MEDIUM')}] "
+                    f"{step.get('title', '')}:** {step.get('description', '')}"
+                )
+        risks = rem.get("risks") or []
+        if risks:
+            lines.extend(["", "### Risks", ""])
+            for risk in risks:
+                if isinstance(risk, dict):
+                    lines.append(f"- **{risk.get('category', 'RISK')}:** {risk.get('description', '')}")
+        checks = rem.get("validation") or []
+        if checks:
+            lines.extend(["", "### Validation Checks", ""])
+            for chk in checks:
+                if isinstance(chk, dict):
+                    lines.append(f"- **{chk.get('check_id', 'CHECK')}:** {chk.get('description', '')}")
+        rollbacks = rem.get("rollback") or []
+        if rollbacks:
+            lines.extend(["", "### Rollback Considerations (Manual Only)", ""])
+            for rb in rollbacks:
+                if isinstance(rb, dict):
+                    lines.append(f"- **Step {rb.get('step', '?')}:** {rb.get('description', '')}")
+    else:
+        lines.append("- Remediation plan not attached to this report (advisory-only mode).")
+
+    # 10. Human Approval Status (Level 2)
+    approval = report_data.get("approval") or {}
+    lines.extend(["", "## 10. Human Approval Status", ""])
+    lines.append(f"- **Status:** {approval.get('approval_status', 'PENDING_APPROVAL')}")
+    lines.append(f"- **Reviewer:** {approval.get('reviewer') or 'Pending review'}")
+    lines.append(f"- **Decision timestamp:** {approval.get('updated_at') or 'N/A'}")
+    lines.append(f"- **Comment:** {approval.get('decision_comment') or 'None'}")
+    lines.append(f"- **Executed:** {approval.get('executed', False)} ({approval.get('execution_mode', 'HUMAN_DECISION_ONLY')})")
+    audit_history = approval.get("audit_history") or []
+    if audit_history:
+        lines.extend(["", "### Approval Audit History", ""])
+        for entry in audit_history:
+            if isinstance(entry, dict):
+                lines.append(
+                    f"- `{entry.get('timestamp', 'Unknown')}` — **{entry.get('action', '')}** "
+                    f"({entry.get('previous_status', '')} -> {entry.get('new_status', '')}) "
+                    f"by **{entry.get('reviewer', 'Unknown')}**: {entry.get('comment', '')}"
+                )
+
+    # 11. Usage & Observability Summary (Level 2)
+    usage = report_data.get("usage") or diagnosis.get("usage") or {}
+    lines.extend(["", "## 11. Usage & Observability Summary", ""])
+    lines.append(f"- **LLM mode:** {usage.get('llm_mode', 'offline_fallback')}")
+    lines.append(f"- **Provider / Model:** {usage.get('provider', 'none')} / {usage.get('model', 'none')}")
+    lines.append(f"- **LLM calls:** {usage.get('llm_calls', 0)}")
+    lines.append(
+        f"- **Tokens (input / output / total):** "
+        f"{usage.get('input_tokens', 0)} / {usage.get('output_tokens', 0)} / {usage.get('total_tokens', 0)}"
+    )
+    lines.append(f"- **Investigation tool calls:** {usage.get('tool_calls_count', 0)}")
+    by_src = usage.get("tool_calls_by_source") or {}
+    if isinstance(by_src, dict) and by_src:
+        src_summary = ", ".join(f"{k}={v}" for k, v in by_src.items())
+        lines.append(f"- **Tool calls by source:** {src_summary}")
+    ext_svcs = usage.get("external_services_used") or []
+    lines.append(
+        f"- **External services used:** {', '.join(str(s) for s in ext_svcs) if ext_svcs else 'None (offline)'}"
+    )
+
     lines.extend([
         "",
         "---",

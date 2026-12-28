@@ -48,14 +48,66 @@ def _recommended_actions_for_domain(failure_domain: str) -> list[str]:
     return base + domain_actions
 
 
+def _normalize_remediation(remediation: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(remediation, dict) or not remediation:
+        return {}
+    inner = remediation.get("remediation")
+    return inner if isinstance(inner, dict) else remediation
+
+
+def _normalize_approval(incident_id: str, approval: dict[str, Any] | None) -> dict[str, Any]:
+    if isinstance(approval, dict) and approval:
+        return approval
+    return {
+        "incident_id": incident_id,
+        "approval_status": "PENDING_APPROVAL",
+        "reviewer": None,
+        "decision_comment": None,
+        "updated_at": None,
+        "audit_history": [],
+        "executed": False,
+        "execution_mode": "HUMAN_DECISION_ONLY",
+    }
+
+
+def _normalize_usage(usage: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(usage, dict):
+        return {
+            "llm_mode": "offline_fallback",
+            "provider": "none",
+            "model": "none",
+            "llm_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "tool_calls_count": 0,
+            "tool_calls_by_source": {},
+            "external_services_used": [],
+        }
+    return {
+        "llm_mode": usage.get("llm_mode", "offline_fallback"),
+        "provider": usage.get("provider", "none"),
+        "model": usage.get("model", "none"),
+        "llm_calls": int(usage.get("llm_calls") or 0),
+        "input_tokens": int(usage.get("input_tokens") or 0),
+        "output_tokens": int(usage.get("output_tokens") or 0),
+        "total_tokens": int(usage.get("total_tokens") or 0),
+        "tool_calls_count": int(usage.get("tool_calls_count") or 0),
+        "tool_calls_by_source": dict(usage.get("tool_calls_by_source") or {}),
+        "external_services_used": list(usage.get("external_services_used") or []),
+    }
+
+
 def generate_json_report(
     diagnosis: dict[str, Any],
     output_path: Path | None = None,
     evidence: list[dict[str, Any]] | None = None,
     impact: dict[str, Any] | None = None,
     markdown_path: Path | None = None,
+    remediation: dict[str, Any] | None = None,
+    approval: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build and persist a structured JSON incident report."""
+    """Build and persist a structured Level 2 JSON incident report."""
 
     if not isinstance(diagnosis, dict):
         raise ValueError("Diagnosis must be a dictionary")
@@ -95,9 +147,23 @@ def generate_json_report(
 
     hypotheses = diagnosis.get("hypotheses", [])
     failure_domain = str(classification.get("failure_domain", "UNKNOWN"))
+    norm_remediation = _normalize_remediation(remediation)
+    norm_approval = _normalize_approval(incident_id, approval)
+    norm_usage = _normalize_usage(diagnosis.get("usage"))
+
+    if norm_remediation.get("proposed_steps"):
+        recommended_actions = [
+            "Review supporting evidence and advisory plan before executing any operational change (human approval required)."
+        ] + [
+            f"[{step.get('priority', 'MEDIUM')}] {step.get('title', 'Step')}: {step.get('description', '')}"
+            for step in norm_remediation["proposed_steps"]
+            if isinstance(step, dict)
+        ]
+    else:
+        recommended_actions = _recommended_actions_for_domain(failure_domain)
 
     report = {
-        "report_version": "1.0",
+        "report_version": "2.0",
         "report_id": f"REP-{uuid.uuid4().hex[:8].upper()}",
         "incident_id": incident_id,
         "generated_at": utc_now_iso(),
@@ -117,7 +183,10 @@ def generate_json_report(
         ],
         "timeline": diagnosis.get("timeline", []),
         "impact_analysis": impact or {},
-        "recommended_actions": _recommended_actions_for_domain(failure_domain),
+        "remediation": norm_remediation,
+        "approval": norm_approval,
+        "usage": norm_usage,
+        "recommended_actions": recommended_actions,
         "missing_information": diagnosis.get("missing_information", []),
         "validation": diagnosis.get("validation", {}),
     }

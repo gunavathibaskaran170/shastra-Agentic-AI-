@@ -381,3 +381,102 @@ def test_json_and_markdown_reports_content_and_readability(tmp_path: Path) -> No
     assert "Past incident INC-2026-000 (SCHEMA):" in md_text
     assert '{"pipeline":' not in md_text
     assert "No readable event details available." not in md_text
+
+
+def test_llm_usage_tracking_and_level2_report_sections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    from app.agent import llm_client as llm_mod
+    from app.agent.orchestrator import InvestigationAgent
+
+    fake_payload = {
+        "modelVersion": "gemini-2.5-flash-001",
+        "usageMetadata": {
+            "promptTokenCount": 120,
+            "candidatesTokenCount": 30,
+            "totalTokenCount": 150,
+        },
+        "candidates": [
+            {
+                "content": {
+                    "parts": [{"text": json.dumps({"preferred_hypothesis_id": None})}]
+                }
+            }
+        ],
+    }
+
+    class _FakeResp(io.StringIO):
+        def __enter__(self) -> "_FakeResp":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-123456")
+    monkeypatch.setattr(llm_mod, "urlopen", lambda req, timeout=15: _FakeResp(json.dumps(fake_payload)))
+
+    client = llm_mod.LLMClient(provider="gemini", model="gemini-2.5-flash")
+    resp = client.generate("sys", "user")
+    assert resp["mode"] == "gemini"
+    assert resp["model"] == "gemini-2.5-flash-001"
+    assert resp["usage"]["input_tokens"] == 120
+    assert resp["usage"]["output_tokens"] == 30
+    assert resp["usage"]["total_tokens"] == 150
+    assert resp["usage"]["llm_calls"] == 1
+    assert resp["usage"]["external_services_used"] == ["gemini:gemini-2.5-flash-001"]
+
+    # Offline fallback tracks tool calls with zero tokens
+    agent = InvestigationAgent(llm_client=llm_mod.LLMClient(provider="none"))
+    diag = agent.investigate(
+        {
+            "incident_id": "INC-USAGE-TEST",
+            "timestamp": "2026-12-28T10:00:00Z",
+            "severity_hint": "HIGH",
+            "anomaly_type": "missing_column",
+            "description": "Column missing",
+        }
+    )
+    assert diag["usage"]["tool_calls_count"] >= 1
+    assert diag["usage"]["total_tokens"] == 0
+    trace_path = Path("outputs/traces/INC-USAGE-TEST.json")
+    assert trace_path.exists()
+    trace_data = json.loads(trace_path.read_text(encoding="utf-8"))
+    assert trace_data["tool_calls_count"] == diag["usage"]["tool_calls_count"]
+    assert trace_data["usage"]["input_tokens"] == 0
+    trace_path.unlink(missing_ok=True)
+
+    # Level 2 report includes impact, remediation, approval, and usage sections
+    impact = {"impact": {"category": "ORDER_PIPELINE", "severity": "HIGH", "affected_orders": {"value": 100, "status": "CONFIRMED"}, "revenue_impact": {"value": None, "status": "UNKNOWN", "currency": "USD", "disruption_detected": True}, "limitations": ["No dollar values"]}}
+    remediation = {"remediation": {"execution_mode": "ADVISORY_ONLY", "requires_human_action": True, "fault_profile": "MISSING_COLUMN", "proposed_steps": [{"step_number": 1, "priority": "CRITICAL", "title": "Inspect schema", "description": "Check customer_region"}], "risks": [{"category": "DATA_INTEGRITY", "description": "Default fill skew"}], "validation": [{"check_id": "VAL-1", "description": "Check columns"}], "rollback": [{"step": 1, "description": "Revert serializer"}]}}
+    approval = {"incident_id": "INC-LVL2-001", "approval_status": "APPROVED", "reviewer": "Alice", "decision_comment": "Looks good", "updated_at": "2026-12-28T10:05:00Z", "executed": False, "execution_mode": "HUMAN_DECISION_ONLY", "audit_history": [{"timestamp": "2026-12-28T10:05:00Z", "action": "APPROVE", "previous_status": "PENDING_APPROVAL", "new_status": "APPROVED", "reviewer": "Alice", "comment": "Looks good"}]}
+    diag["incident_id"] = "INC-LVL2-001"
+    diag["usage"] = {
+        "llm_mode": "gemini",
+        "provider": "gemini",
+        "model": "gemini-2.5-flash-001",
+        "llm_calls": 1,
+        "input_tokens": 120,
+        "output_tokens": 30,
+        "total_tokens": 150,
+        "tool_calls_count": 5,
+        "tool_calls_by_source": {"logs": 1, "metrics": 1, "changes": 1, "dependencies": 1, "incidents": 1},
+        "external_services_used": ["gemini:gemini-2.5-flash-001"],
+    }
+
+    jp = tmp_path / "l2.json"
+    mp = tmp_path / "l2.md"
+    rep = generate_json_report(diag, output_path=jp, evidence=[], impact=impact, markdown_path=mp, remediation=remediation, approval=approval)
+    generate_markdown_report(diag, output_path=mp, report_data=rep)
+
+    assert rep["report_version"] == "2.0"
+    assert rep["remediation"]["execution_mode"] == "ADVISORY_ONLY"
+    assert rep["approval"]["approval_status"] == "APPROVED"
+    assert rep["usage"]["total_tokens"] == 150
+    md = mp.read_text(encoding="utf-8")
+    assert "## 8. Impact Analysis" in md
+    assert "## 9. Advisory Remediation Plan" in md
+    assert "## 10. Human Approval Status" in md
+    assert "## 11. Usage & Observability Summary" in md
+    assert "gemini-2.5-flash-001" in md
+    assert "120 / 30 / 150" in md
+    assert "Alice" in md
+    assert "ADVISORY_ONLY" in md

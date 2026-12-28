@@ -17,6 +17,9 @@ from app.verification.evidence_store import EvidenceStore
 from app.verification.claim_validator import validate_diagnosis_claims
 from app.verification.confidence import calculate_confidence_with_explanation
 
+from app.impact.impact_analyzer import analyze_unified_impact
+from app.logistics.database import LOGISTICS_DB_PATH, get_incident_approval
+from app.remediation.remediation import generate_remediation
 from app.reporting.json_report import generate_json_report
 from app.reporting.markdown_report import generate_markdown_report
 
@@ -144,11 +147,33 @@ def main(argv: list[str] | None = None) -> int:
         json_path = reports_dir / "incident_report.json"
         md_output_path = reports_dir / "incident_report.md"
 
+        impact_result = analyze_unified_impact(
+            incident_id=args.incident_id,
+            signal=detection.signal,
+            diagnosis=diagnosis,
+            evidence=evidence,
+        )
+        remediation_result = generate_remediation(
+            signal=detection.signal,
+            diagnosis=diagnosis,
+            evidence=evidence,
+            confidence=confidence,
+            impact=impact_result,
+        )
+        approval_state = (
+            get_incident_approval(args.incident_id, db_path=LOGISTICS_DB_PATH)
+            if LOGISTICS_DB_PATH.exists()
+            else None
+        )
+
         json_report = generate_json_report(
             diagnosis,
             json_path,
             evidence=evidence,
+            impact=impact_result,
             markdown_path=md_output_path,
+            remediation=remediation_result,
+            approval=approval_state,
         )
 
         markdown_path = generate_markdown_report(
