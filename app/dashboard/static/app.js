@@ -571,6 +571,18 @@ function connectSSE() {
     es.addEventListener(evName, () => scheduleRefresh(750));
   });
 
+  es.addEventListener("approval_updated", (e) => {
+    try {
+      const parsed = JSON.parse(e.data);
+      const updatedId = parsed.data?.incident_id;
+      if (updatedId && updatedId === state.selectedRemediationIncidentId) {
+        loadApprovalStatus(updatedId);
+      }
+    } catch (_) {
+      // Ignore malformed SSE payload
+    }
+  });
+
   es.onerror = () => setConnectionState("RECONNECTING");
 }
 
@@ -675,6 +687,7 @@ function resetRemediationUI() {
   document.getElementById("rem-risks-container").innerHTML = `<div class="empty-state">Risk assessment will appear after remediation generation.</div>`;
   document.getElementById("rem-validation-container").innerHTML = `<div class="empty-state">Validation steps appear here after remediation generation.</div>`;
   document.getElementById("rem-rollback-container").innerHTML = `<div class="empty-state">Rollback considerations appear here after remediation generation.</div>`;
+  resetApprovalUI();
 }
 
 function renderImpactAndOverview(data, expectedIncidentId) {
@@ -821,6 +834,10 @@ document.getElementById("rem-incident-select")?.addEventListener("change", (e) =
   state.selectedRemediationIncidentId = e.target.value || "";
   resetRemediationUI();
   updateRemButtons();
+  updateApprovalControls();
+  if (state.selectedRemediationIncidentId) {
+    loadApprovalStatus(state.selectedRemediationIncidentId);
+  }
   document.getElementById("rem-control-feedback").textContent = state.selectedRemediationIncidentId
     ? `Selected ${state.selectedRemediationIncidentId}. Click Analyze Impact or Generate Remediation.`
     : "Select an incident to analyze impact and remediation.";
@@ -838,4 +855,145 @@ document.getElementById("btn-refresh-analysis")?.addEventListener("click", async
   if (!state.selectedRemediationIncidentId) return;
   await runImpactAnalysis(state.selectedRemediationIncidentId);
   await runRemediationGeneration(state.selectedRemediationIncidentId);
+  await loadApprovalStatus(state.selectedRemediationIncidentId);
 });
+
+// --- PERSON 2: APPROVAL DECISION PANEL ---
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function updateApprovalControls(busy = false) {
+  const hasId = Boolean(state.selectedRemediationIncidentId);
+  const disabled = !hasId || busy;
+  [
+    "approval-reviewer-input",
+    "approval-comment-input",
+    "btn-approval-approve",
+    "btn-approval-reject",
+    "btn-approval-sendback",
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+  });
+}
+
+function setApprovalFeedback(message, kind = "") {
+  const el = document.getElementById("approval-feedback");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.remove("approval-feedback-error", "approval-feedback-ok");
+  if (kind === "error") el.classList.add("approval-feedback-error");
+  if (kind === "ok") el.classList.add("approval-feedback-ok");
+}
+
+function resetApprovalUI() {
+  const badge = document.getElementById("approval-status-badge");
+  if (badge) {
+    badge.textContent = "PENDING_APPROVAL";
+    badge.className = "tag PENDING_APPROVAL";
+  }
+  const audit = document.getElementById("approval-audit-timeline");
+  if (audit) {
+    audit.innerHTML = `<div class="empty-state">No approval decisions recorded yet.</div>`;
+  }
+  setApprovalFeedback("Select an incident to view or record an approval decision.");
+  updateApprovalControls(false);
+}
+
+function renderApprovalData(data, expectedIncidentId) {
+  if (state.selectedRemediationIncidentId !== expectedIncidentId) return;
+  const status = data.approval_status || "PENDING_APPROVAL";
+  const badge = document.getElementById("approval-status-badge");
+  if (badge) {
+    badge.textContent = status;
+    badge.className = `tag ${status}`;
+  }
+
+  const audit = document.getElementById("approval-audit-timeline");
+  const history = data.audit_history || [];
+  if (!audit) return;
+  if (!history.length) {
+    audit.innerHTML = `<div class="empty-state">No approval decisions recorded yet for ${escapeHtml(expectedIncidentId)}.</div>`;
+    return;
+  }
+
+  audit.innerHTML = history
+    .map(
+      (entry) => `
+      <div class="info-box">
+        <h4>
+          <span class="tag ${escapeHtml(entry.new_status)}">${escapeHtml(entry.action)}</span>
+          &nbsp;${escapeHtml(entry.previous_status)} &rarr; ${escapeHtml(entry.new_status)}
+          <span class="mono" style="font-size:0.7rem;color:#9CA3AF;float:right">${escapeHtml(entry.timestamp)}</span>
+        </h4>
+        <div><strong>Reviewer:</strong> ${escapeHtml(entry.reviewer)}</div>
+        <div><strong>Comment:</strong> ${escapeHtml(entry.comment || "(none)")}</div>
+      </div>`
+    )
+    .join("");
+}
+
+async function loadApprovalStatus(incidentId) {
+  if (!incidentId) return;
+  setApprovalFeedback(`Loading approval status for ${incidentId}...`);
+  try {
+    const res = await fetch(`/api/incidents/${encodeURIComponent(incidentId)}/approval`);
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+    renderApprovalData(body, incidentId);
+    setApprovalFeedback(`Approval status: ${body.approval_status} (HUMAN_DECISION_ONLY).`);
+  } catch (err) {
+    setApprovalFeedback(`Failed to load approval status: ${err.message}`, "error");
+  }
+}
+
+async function submitApprovalAction(action) {
+  const incidentId = state.selectedRemediationIncidentId;
+  if (!incidentId) return;
+
+  const reviewerEl = document.getElementById("approval-reviewer-input");
+  const commentEl = document.getElementById("approval-comment-input");
+  const reviewer = (reviewerEl?.value || "").trim();
+  const comment = (commentEl?.value || "").trim();
+
+  if (!reviewer) {
+    setApprovalFeedback("Reviewer name is required.", "error");
+    return;
+  }
+  if ((action === "REJECT" || action === "SEND_BACK") && !comment) {
+    setApprovalFeedback(`A decision comment is required for ${action}.`, "error");
+    return;
+  }
+
+  updateApprovalControls(true);
+  setApprovalFeedback(`Recording ${action} decision for ${incidentId}...`);
+  try {
+    const res = await fetch(`/api/incidents/${encodeURIComponent(incidentId)}/approval`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, reviewer, comment }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+    renderApprovalData(body, incidentId);
+    if (commentEl) commentEl.value = "";
+    setApprovalFeedback(
+      `Decision recorded: ${body.approval_status}. No production changes were executed.`,
+      "ok"
+    );
+  } catch (err) {
+    setApprovalFeedback(`Approval failed: ${err.message}`, "error");
+  } finally {
+    updateApprovalControls(false);
+  }
+}
+
+document.getElementById("btn-approval-approve")?.addEventListener("click", () => submitApprovalAction("APPROVE"));
+document.getElementById("btn-approval-reject")?.addEventListener("click", () => submitApprovalAction("REJECT"));
+document.getElementById("btn-approval-sendback")?.addEventListener("click", () => submitApprovalAction("SEND_BACK"));

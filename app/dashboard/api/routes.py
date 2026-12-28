@@ -20,7 +20,12 @@ from app.dashboard.services.simulation_manager import SimulationManager
 from app.detection.baseline import load_baseline
 from app.impact.impact_analyzer import analyze_unified_impact
 from app.investigation.evidence_collector import collect_evidence
-from app.logistics.database import LOGISTICS_DB_PATH, get_connection
+from app.logistics.database import (
+    LOGISTICS_DB_PATH,
+    get_connection,
+    get_incident_approval,
+    record_approval_decision,
+)
 from app.logistics.impact_analyzer import analyze_incident_impact
 from app.logistics.simulator import LogisticsSimulationEngine
 from app.remediation.remediation import generate_remediation
@@ -51,6 +56,14 @@ class OrderFaultRequest(BaseModel):
     """Payload to switch the active fault on the running Order stream."""
 
     fault_type: str = Field(default="none")
+
+
+class ApprovalDecisionRequest(BaseModel):
+    """Payload to record a human approval decision (never auto-executes remediation)."""
+
+    action: str = Field(...)
+    reviewer: str = Field(...)
+    comment: str = Field(default="")
 
 
 def create_api_router(
@@ -449,6 +462,40 @@ def create_api_router(
             **impact_res,
             **rem_res,
         }
+
+    @router.get("/incidents/{incident_id}/approval")
+    def get_approval_status(incident_id: str) -> dict[str, Any]:
+        """Return current human approval status and immutable audit trail for an incident."""
+        _resolve_incident_context(incident_id)
+        return get_incident_approval(incident_id, db_path=logistics_sim.db_path)
+
+    @router.post("/incidents/{incident_id}/approval")
+    def submit_approval_decision(incident_id: str, body: ApprovalDecisionRequest) -> dict[str, Any]:
+        """Record a human APPROVE / REJECT / SEND_BACK decision without executing remediation."""
+        _resolve_incident_context(incident_id)
+        try:
+            result = record_approval_decision(
+                incident_id=incident_id,
+                action=body.action,
+                reviewer=body.reviewer,
+                comment=body.comment,
+                db_path=logistics_sim.db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        event_bus.publish(
+            "approval_updated",
+            {
+                "incident_id": incident_id,
+                "approval_status": result["approval_status"],
+                "reviewer": result["reviewer"],
+                "updated_at": result["updated_at"],
+                "executed": False,
+                "execution_mode": "HUMAN_DECISION_ONLY",
+            },
+        )
+        return result
 
     # Backward-compatible endpoints
     @router.get("/pipeline/status")
